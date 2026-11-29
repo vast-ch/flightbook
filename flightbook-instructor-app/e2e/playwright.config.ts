@@ -1,18 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
+import { API_URL } from './tests/seed-data.js';
 
-// The app under test is a *built* bundle (default: a `ng build --configuration
-// development`, which keeps environment.ts → API on localhost:8282).
+// The app under test is a *built* bundle (default: a production `ng build`,
+// whose API URL placeholder serve.mjs fills with the e2e API's URL).
+// compare.sh points E2E_WWW at a build of the base ref to record baselines.
 const www = path.resolve(process.env.E2E_WWW ?? '../dist/flightbook-instructor-app/browser');
 const port = Number(process.env.E2E_PORT ?? 4400);
 
 export default defineConfig({
   testDir: './tests',
   outputDir: './out/results',
+  snapshotPathTemplate: '__screenshots__/{projectName}/{arg}{ext}',
   fullyParallel: false,
   workers: 1, // tests share one seeded school
   retries: 0,
   reporter: [['list'], ['html', { outputFolder: 'out/report', open: 'never' }]],
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.001,
+      animations: 'disabled',
+      caret: 'hide',
+      stylePath: './screenshot.css',
+    },
+  },
   use: {
     baseURL: `http://localhost:${port}`,
     channel: 'chrome',
@@ -23,7 +34,7 @@ export default defineConfig({
   },
   projects: [{ name: 'desktop-chrome', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
   webServer: {
-    command: `node serve.mjs "${www}" ${port}`,
+    command: `node serve.mjs "${www}" ${port} ${API_URL}`,
     port,
     reuseExistingServer: false,
   },

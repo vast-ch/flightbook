@@ -1,0 +1,22 @@
+/*
+ * Applied by Playwright while it takes screenshots only (expect.toHaveScreenshot
+ * stylePath), never to the app under test.
+ *
+ * Where focus lands when a dialog or select panel opens is a race (Material's
+ * focus trap moves it a moment after the overlay renders), so the same build
+ * screenshots differently from run to run. Focus indicators are hidden to keep
+ * baselines deterministic; focus behaviour isn't what these screenshots compare.
+ */
+*:focus,
+*:focus-visible {
+  outline: none !important;
+}
+
+.mat-mdc-focus-indicator::before,
+.mat-focus-indicator::before,
+.mat-mdc-option.mat-mdc-option-active,
+.cdk-keyboard-focused,
+.cdk-program-focused {
+  outline: none !important;
+  box-shadow: none !important;
+}

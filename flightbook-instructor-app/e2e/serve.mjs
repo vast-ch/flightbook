@@ -1,10 +1,14 @@
-// Minimal static server with SPA fallback for a built app (www/browser).
-// Usage: node serve.mjs <dir> <port>
+// Minimal static server with SPA fallback for a built app (production build).
+// Usage: node serve.mjs <dir> <port> <api-url>
+// Like entryPoint.sh in the Docker image, it fills the build's REPLACE_API_URL
+// placeholder (environment.prod.ts) with the API URL — on the fly, so the
+// build itself stays untouched.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [dir, port] = process.argv.slice(2);
+const [dir, port, apiUrl] = process.argv.slice(2);
+if (!apiUrl) throw new Error('usage: node serve.mjs <dir> <port> <api-url>');
 const root = path.resolve(dir);
 const types = {
   '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json',
@@ -17,7 +21,9 @@ http
     if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       file = path.join(root, 'index.html');
     }
-    res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
+    const ext = path.extname(file);
+    res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream' });
+    if (ext === '.js') res.end(fs.readFileSync(file, 'utf8').replaceAll('REPLACE_API_URL', apiUrl));
+    else fs.createReadStream(file).pipe(res);
   })
   .listen(Number(port), () => console.log(`serving ${root} on :${port}`));

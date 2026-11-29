@@ -1,5 +1,5 @@
-// Creates an instructor, a school (instructor = admin team member) and its
-// students directly in Postgres, and mints a legacy JWT for the instructor
+// Creates an instructor, a school (instructor = admin team member), its
+// students and a tandem pilot directly in Postgres, and mints a legacy JWT for the instructor
 // (the API's CompositeAuthGuard falls back to JWT_SECRET-signed tokens when
 // Keycloak rejects them). Appointments are created per test by the specs.
 import { execFileSync } from 'node:child_process';
@@ -27,12 +27,17 @@ const newUser = (u) =>
         returning id`);
 
 const instructorId = newUser(SEED.instructor);
-const schoolConfig = { schoolModule: { active: true, validateFlights: false, userCanEditControlSheet: true } };
+const schoolConfig = {
+  schoolModule: { active: true, validateFlights: false, userCanEditControlSheet: true },
+  tandemModule: { active: true },
+};
 const schoolId = psql(`
   insert into data.school (name, address1, plz, city, phone, email, language, config)
   values (${q(SEED.school.name)}, 'Seestrasse 1', '6376', 'Emmetten', '+41410000000', 'school@local.test', 'de', ${q(JSON.stringify(schoolConfig))})
   returning id`);
 psql(`insert into data.team_member (admin, user_id, school_id) values (true, ${instructorId}, ${schoolId})`);
+// Not a student, so specs that subscribe "every student" leave it out.
+psql(`insert into data.tandem_pilot (user_id, school_id) values (${newUser(SEED.tandemPilot)}, ${schoolId})`);
 for (const s of SEED.students) {
   const userId = newUser(s);
   psql(`insert into data.student (user_id, school_id) values (${userId}, ${schoolId})`);

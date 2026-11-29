@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import { PG_CONTAINER } from './seed-data.js';
 
 const AUTH = new URL('../.auth/', import.meta.url);
+const BLANK_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
 
 export function token(): string {
   const f = new URL('token.txt', AUTH);
@@ -20,24 +24,59 @@ export const psql = (sql: string): string =>
 /** True for the student-list request the appointments page fires on load. */
 export const isStudentsRequest = (url: URL) => /\/instructor\/schools\/\d+\/students$/.test(url.pathname);
 
-export const test = base.extend<{ consoleErrors: string[] }>({
+type Fixtures = {
+  /** Set to false for screens that must be visited logged out. */
+  loggedIn: boolean;
+  /** Console errors and uncaught exceptions collected during the test. */
+  consoleErrors: string[];
+};
+
+export const test = base.extend<Fixtures>({
+  loggedIn: [true, { option: true }],
+
   consoleErrors: async ({ page }, use) => {
     const errors: string[] = [];
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('console', (m) => {
+      // Requests the page fixture blocks on purpose (Google Fonts, …).
+      if (m.type() === 'error' && !m.text().includes('ERR_BLOCKED_BY_CLIENT')) errors.push(m.text());
+    });
     page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
     await use(errors);
   },
 
-  page: async ({ page }, use) => {
-    // Nothing leaves the machine.
-    await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort('blockedbyclient'));
-    await page.addInitScript((t) => {
-      localStorage.setItem('language', 'de');
-      localStorage.setItem('access_token', t);
-    }, token());
+  page: async ({ page, loggedIn }, use) => {
+    // Nothing leaves the machine: external requests would make screenshots
+    // slow, flaky and dependent on someone else's server. Images get a
+    // transparent pixel, the rest fails.
+    await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) =>
+      route.request().resourceType() === 'image'
+        ? route.fulfill({ contentType: 'image/png', body: BLANK_PNG })
+        : route.abort('blockedbyclient'),
+    );
+    await page.addInitScript(
+      ([t, loggedIn]) => {
+        localStorage.setItem('language', 'de');
+        if (loggedIn) localStorage.setItem('access_token', t as string);
+      },
+      [token(), loggedIn] as const,
+    );
     await use(page);
   },
 });
+
+/** Navigates and waits until the app has rendered and stopped fetching. */
+export async function open(page: Page, path: string) {
+  await page.goto(path, { waitUntil: 'load' });
+  await settle(page);
+}
+
+export async function settle(page: Page) {
+  // Capped: anything that matters is asserted on afterwards anyway.
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+  // Material icons and fonts land a beat after networkidle.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
+}
 
 export async function waitForAppointments(page: Page) {
   await expect(page.getByRole('button', { name: 'Termin bearbeiten' }).first()).toBeVisible({ timeout: 15_000 });
