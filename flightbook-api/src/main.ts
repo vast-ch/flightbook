@@ -39,6 +39,6 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('swagger', app, document);
 
-  await app.listen(8282);
+  await app.listen(Number(process.env.PORT ?? 8282));
 }
 bootstrap();
