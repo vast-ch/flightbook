@@ -160,6 +160,14 @@ and `docker` are replaced at build time.
   screenshots every screen on a base ref and diffs the working tree against it,
   plus form flows checked through the API — run it for dependency upgrades and
   styling changes. See `e2e/README.md`.
+- **Old devices are still supported**, below Angular 22's minimum (Safari 17,
+  Chrome 119): iOS 16.4 (`IPHONEOS_DEPLOYMENT_TARGET`) and Android minSdk 24,
+  where the System WebView is the browser - `browserslist` floor Chrome 111;
+  the WebView stops updating at 119 on Android 7, 138 on Android 8/9. Keep
+  `browserslist` as it is - the "Unsupported browsers" build warning is
+  expected; dropping those entries would stop esbuild lowering syntax/CSS for
+  them. After dependency upgrades run `cd e2e && npm run check:compat`, which
+  scans the production bundle for runtime APIs newer than either target.
 - For anything visual, measuring beats eyeballing. Chrome is available; rendering
   the real built stylesheet and reading geometry out of `getBoundingClientRect()`
   has repeatedly contradicted a plausible-sounding guess. Note that a `padding`

@@ -9,6 +9,7 @@
     "baseline": "playwright test --update-snapshots",
     "compare": "./compare.sh",
     "test:cd": "./cd-check.sh",
+    "check:compat": "node compat-check.mjs",
     "report": "playwright show-report out/report"
   },
   "devDependencies": {
