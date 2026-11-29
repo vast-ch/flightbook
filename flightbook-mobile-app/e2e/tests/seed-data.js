@@ -1,6 +1,9 @@
 // Shared between stack/seed.mjs (which creates this data) and the specs
 // (which assert against it).
-export const API_URL = 'http://localhost:8282';
+// Not 8282, so a local dev API can keep running. The app gets this URL at
+// serve time (serve.mjs fills the build's REPLACE_API_URL placeholder).
+export const API_PORT = Number(process.env.E2E_API_PORT ?? 8283);
+export const API_URL = `http://localhost:${API_PORT}`;
 
 export const SEED = {
   user: { email: 'pilot@local.test', firstname: 'Test', lastname: 'Pilot' },

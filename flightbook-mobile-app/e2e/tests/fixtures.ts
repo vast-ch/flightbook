@@ -76,6 +76,9 @@ export async function settle(page: Page) {
   // Capped: a cold first load once kept the network busy past the whole test
   // timeout. Anything that matters is asserted on afterwards anyway.
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+  // The boot screen covers the router's start-up decision (version check,
+  // auth); a screenshot taken while it is up shows the splash, not the screen.
+  await page.locator('fb-loading-screen').waitFor({ state: 'hidden', timeout: 15_000 });
   // Ionic hydrates components and fonts land a beat after networkidle.
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);

@@ -18,6 +18,10 @@ runs in iOS mode.
 
 Docker, Google Chrome, Node. Nothing talks to a real external service.
 
+The e2e API listens on **:8283**, so a local dev API on :8282 can keep
+running. Set `E2E_API_PORT` to use another port (`stack/up.sh` refuses to
+start if the port is taken).
+
 ## Usage
 
 ```sh
@@ -33,8 +37,8 @@ npm run report          # HTML report with expected / actual / diff images
 Or step by step:
 
 ```sh
-npm run stack:up        # Postgres in Docker + API on :8282 + seed data
-(cd .. && npx ng build) # the suite serves ../www/browser
+npm run stack:up        # Postgres in Docker + API on :8283 + seed data
+npm run build:app       # ng build --configuration docker → ../www/browser
 npm run baseline        # record screenshots from the current build
 npm test                # compare against them
 npm run stack:down
@@ -44,6 +48,11 @@ npm run stack:down
 
 ## How it works
 
+- **Build and API URL:** the `docker` build configuration, as in the PWA
+  image. Its API URL is the placeholder `REPLACE_API_URL`, which the image
+  fills at container start (`entryPoint.sh`); `serve.mjs` does the same on
+  the fly with the e2e API's URL. The API takes its port from `PORT`
+  (fallback 8282).
 - **Database:** `postgis/postgis:15-3.4`, the image flightbook-api's own e2e
   tests use; the API runs its migrations on startup.
 - **Login:** the API's auth guard falls back to legacy JWTs signed with

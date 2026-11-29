@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
+import { API_URL } from './tests/seed-data.js';
 
-// The app under test is a *built* bundle (default: ../www/browser from a bare
-// `ng build`, which bakes in environment.ts → API on localhost:8282).
+// The app under test is a *built* bundle (default: ../www/browser from
+// `ng build --configuration docker`, the PWA image's build), whose API URL
+// placeholder serve.mjs fills with the e2e API's URL.
 // compare.sh points E2E_WWW at a build of the base ref to record baselines.
 const www = path.resolve(process.env.E2E_WWW ?? '../www/browser');
 const port = Number(process.env.E2E_PORT ?? 4300);
@@ -42,7 +44,7 @@ export default defineConfig({
     { name: 'iphone-16e', use: { ...devices['iPhone 16e'], browserName: 'chromium', viewport: { width: 390, height: 844 } } },
   ],
   webServer: {
-    command: `node serve.mjs "${www}" ${port}`,
+    command: `node serve.mjs "${www}" ${port} ${API_URL}`,
     port,
     reuseExistingServer: false,
   },

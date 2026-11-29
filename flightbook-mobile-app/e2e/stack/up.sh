@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts a throwaway Postgres (Docker) and flightbook-api on :8282, then seeds
+# Starts a throwaway Postgres (Docker) and flightbook-api on :8283 (E2E_API_PORT), then seeds
 # a test user with places, gliders and flights. Safe to re-run: the database
 # container is recreated each time, so every run starts from the same data.
 set -euo pipefail
@@ -11,6 +11,15 @@ OUT="$E2E/out"
 mkdir -p "$OUT"
 
 "$HERE/down.sh" >/dev/null 2>&1 || true
+
+API_PORT="${E2E_API_PORT:-8283}"
+# If something else already listens there, ours can't bind and the suite would
+# silently run against the wrong backend.
+if lsof -nP -iTCP:"$API_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "✘ port $API_PORT is already in use — stop that process or set E2E_API_PORT:"
+  lsof -nP -iTCP:"$API_PORT" -sTCP:LISTEN
+  exit 1
+fi
 
 echo "› postgres"
 docker run -d --name fb-e2e-pg --platform linux/amd64 \
@@ -32,6 +41,7 @@ echo "› api (log: out/api.log)"
   echo $! >"$OUT/api.pid"
 )
 for _ in $(seq 1 60); do
+  grep -q "EADDRINUSE" "$OUT/api.log" 2>/dev/null && { echo "API could not bind :$API_PORT"; exit 1; }
   grep -q "successfully started" "$OUT/api.log" 2>/dev/null && break
   if ! kill -0 "$(cat "$OUT/api.pid")" 2>/dev/null; then
     echo "API exited during startup:"; tail -20 "$OUT/api.log"; exit 1
@@ -42,4 +52,4 @@ grep -q "successfully started" "$OUT/api.log" || { echo "API did not start in 60
 
 echo "› seed"
 node "$HERE/seed.mjs"
-echo "✓ stack is up — API on http://localhost:8282"
+echo "✓ stack is up — API on http://localhost:$API_PORT"

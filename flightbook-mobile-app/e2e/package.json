@@ -5,6 +5,7 @@
   "scripts": {
     "stack:up": "./stack/up.sh",
     "stack:down": "./stack/down.sh",
+    "build:app": "cd .. && npx ng build --configuration docker",
     "test": "playwright test",
     "baseline": "playwright test --update-snapshots",
     "compare": "./compare.sh",

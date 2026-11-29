@@ -18,6 +18,10 @@ REPO="$(git -C "$APP" rev-parse --show-toplevel)"
 OUT="$E2E/out"
 WORKTREE="$OUT/base-worktree"
 BASE_WWW="$OUT/base-www"
+# The docker build (as in the PWA image): its API URL is a placeholder that
+# serve.mjs fills with the e2e API's URL, so the suite never touches a dev
+# API on :8282.
+BUILD=(npx ng build --configuration docker)
 mkdir -p "$OUT"
 
 echo "▶ building base ref '$BASE_REF'"
@@ -26,14 +30,14 @@ git -C "$REPO" worktree add --detach "$WORKTREE" "$BASE_REF" >/dev/null
 (
   cd "$WORKTREE/flightbook-mobile-app"
   npm ci --no-audit --no-fund >/dev/null
-  npx ng build >/dev/null
+  "${BUILD[@]}" >/dev/null
 )
 rm -rf "$BASE_WWW"
 cp -R "$WORKTREE/flightbook-mobile-app/www/browser" "$BASE_WWW"
 git -C "$REPO" worktree remove --force "$WORKTREE"
 
 echo "▶ building working tree"
-(cd "$APP" && npx ng build >/dev/null)
+(cd "$APP" && "${BUILD[@]}" >/dev/null)
 
 cd "$E2E"
 echo "▶ recording baselines from '$BASE_REF'"
