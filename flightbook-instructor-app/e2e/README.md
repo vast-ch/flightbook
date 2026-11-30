@@ -9,6 +9,10 @@ behave the same?" after a change or upgrade, and pinning down reported bugs.
   the screen scrolled to the bottom and with its first `mat-select` open.
 - `tests/bugfix/` — one spec per reported bug, describing the *expected*
   behaviour. They clean up what they create.
+- `tests/use-case/` — whole user journeys, step by step, checked on screen and
+  in the database, with a screenshot baseline for every step's screen. `enrollment.spec.ts`: following an invitation link as a
+  student (with and without an existing account), team member and tandem
+  pilot, and with an invalid token.
 
 Screens are captured in Chrome at 1440×900, German (`de-CH`).
 
@@ -16,9 +20,10 @@ Screens are captured in Chrome at 1440×900, German (`de-CH`).
 
 Docker, Google Chrome, Node. Nothing talks to a real external service.
 
-The e2e API listens on **:8283**, so a local dev API on :8282 can keep
-running. Set `E2E_API_PORT` to use another port (`stack/up.sh` refuses to
-start if the port is taken).
+The e2e API listens on **:8283** and the fake Keycloak on **:8284**, so a
+local dev API on :8282 can keep running. Set `E2E_API_PORT` /
+`E2E_KEYCLOAK_PORT` to use other ports (`stack/up.sh` refuses to start if one
+is taken).
 
 ## Usage
 
@@ -44,6 +49,19 @@ npm run stack:down
 
 `E2E_WWW=<dir>` serves a different build (e.g. one made from another branch).
 
+### Video
+
+```sh
+npm run use-cases:video   # or: npm run test:video for the whole suite
+npm run report            # each test has its video
+```
+
+`E2E_VIDEO=1` records every test to `out/results/<test>/video.webm`, slowed
+down by `E2E_SLOWMO` ms per action (default 300), and the use cases hold each
+step on screen for a moment. Playwright clears `out/results` on every run, so
+the next run without video removes them again. Needs Playwright's ffmpeg once:
+`npx playwright install ffmpeg`.
+
 ## How it works
 
 - **Build and API URL:** the production build, as deployed. Its API URL is the
@@ -54,21 +72,42 @@ npm run stack:down
   tests use; the API runs its migrations on startup.
 - **Login:** the API's auth guard falls back to legacy JWTs signed with
   `JWT_SECRET`. `stack/seed.mjs` mints one for the seeded instructor and the
-  tests put it in `localStorage.access_token`, so Keycloak is never needed.
+  tests put it in `localStorage.access_token`.
+- **Keycloak:** `stack/fake-keycloak.mjs` stands in for it, so the login and
+  account-creation screens run through the API's real Keycloak code: it signs
+  RS256 tokens with a key made at start-up, serves their JWKS, and keeps users
+  in memory (`out/keycloak.log` lists every request). `seed.mjs` registers the
+  pilot with a login (`SEED.existingPilot`) there.
+- **Enrollment use cases:** invitations are created through the API's
+  enrollment endpoints as the school admin; the token is read from the
+  database, as the e-mail is not sent. Paying is simulated the way Stripe
+  ends it, by opening `/enrollments/:token/success`. The payment-status
+  request is answered in the browser with "not paid" (what the API answers
+  for such a pilot), because the API would ask Stripe for it.
 - **Seed data** lives in `tests/seed-data.js`, shared by the seeder and the
   assertions: an instructor (admin of the school), a school with school and
-  tandem module on, 17 students and a tandem pilot, all inserted as SQL.
+  tandem module on, 17 students, a tandem pilot and a pilot with a login but
+  no role at the school, all inserted as SQL.
   Appointments are created by each spec and removed afterwards, relative to
   the database's "today".
-- **Baselines:** `compare.sh` records them from `tests/routes.spec.ts` only
-  (`BASELINE_SPECS` to change that). Bug-fix specs describe behaviour the base
-  ref may not have yet, so they run against the working tree only.
+- **Baselines:** `compare.sh` records them from `tests/routes.spec.ts` and
+  `tests/use-case/` (`BASELINE_SPECS` to change that). Bug-fix specs describe
+  behaviour the base ref may not have yet, so they run against the working
+  tree only. The same goes for a use case of a feature the base ref doesn't
+  have yet: run `BASELINE_SPECS=tests/routes.spec.ts ./compare.sh` then.
+  Use-case screenshots are taken when a step is reached, before anything is
+  typed, so they only show fixed data (the accounts a flow creates have fixed
+  e-mails and are removed in the database and the fake Keycloak after each
+  test).
+- **Fonts:** Google Fonts (Sora, Material Icons/Symbols) are downloaded once
+  into `.cache/fonts/` (not committed) and served from there, so icons render
+  as icons and runs stay offline. Delete the folder to pick up new versions.
+- **E-mails** are not sent: the API only sends them with `ENV` set to `dev`
+  or `prod`.
 - **Stability:** `de` locale, Europe/Zurich, reduced motion, one worker, no
-  network beyond localhost. External images get a blank pixel, everything
-  else external is blocked, including Google Fonts: screens render in the
-  fallback font and Material icons show as their ligature text. That is
-  deterministic, but icon changes are not visible. `screenshot.css` hides
-  focus indicators while capturing.
+  network beyond localhost apart from the font cache's first fill. External
+  images get a blank pixel, everything else external is blocked.
+  `screenshot.css` hides focus indicators while capturing.
 - **Baselines** (`__screenshots__/`) are not committed: they depend on the
   machine's Chrome and fonts, and `compare.sh` regenerates them from the base
   ref every time.

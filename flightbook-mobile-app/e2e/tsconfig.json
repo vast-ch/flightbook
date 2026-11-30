@@ -1,0 +1,24 @@
+{
+  // The e2e suite is a Node project of its own (Playwright, run by `npx
+  // playwright test`, which compiles without type-checking). Without this file
+  // editors fall back to the Angular app's ../tsconfig.json and its rules.
+  // Check with `npm run typecheck`.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    // Matches how Playwright resolves imports: extensionless '../fixtures' and
+    // explicit './seed-data.js' both work.
+    "moduleResolution": "Bundler",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["playwright.config.ts", "tests/**/*.ts", "tests/**/*.js"],
+  "exclude": ["node_modules", "out"]
+}

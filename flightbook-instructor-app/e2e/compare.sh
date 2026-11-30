@@ -10,13 +10,16 @@
 #    baselines. Failures, with expected/actual/diff images, land in
 #    out/results and the HTML report in out/report (`npm run report`).
 #
-# The baselines are recorded from the screenshot specs only (BASELINE_SPECS).
-# tests/bugfix/ describes behaviour the base ref may not have yet — that is
-# the point of a bug-fix test — so it runs against the working tree only.
+# The baselines are recorded from the specs that take screenshots
+# (BASELINE_SPECS): the screens and the use cases. tests/bugfix/ describes
+# behaviour the base ref may not have yet — that is the point of a bug-fix
+# test — so it runs against the working tree only. A use case for a feature
+# the base ref doesn't have yet fails there too: leave it out of
+# BASELINE_SPECS for that comparison.
 set -euo pipefail
 
 BASE_REF="${1:-main}"
-BASELINE_SPECS="${BASELINE_SPECS:-tests/routes.spec.ts}"
+BASELINE_SPECS="${BASELINE_SPECS:-tests/routes.spec.ts tests/use-case}"
 E2E="$(cd "$(dirname "$0")" && pwd)"
 APP="$(dirname "$E2E")"
 REPO="$(git -C "$APP" rev-parse --show-toplevel)"

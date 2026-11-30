@@ -7,11 +7,17 @@
     "stack:down": "./stack/down.sh",
     "build:app": "cd .. && npx ng build",
     "test": "playwright test",
+    "test:video": "E2E_VIDEO=1 playwright test",
+    "use-cases": "playwright test tests/use-case",
+    "use-cases:video": "E2E_VIDEO=1 playwright test tests/use-case",
     "baseline": "playwright test --update-snapshots",
     "compare": "./compare.sh",
-    "report": "playwright show-report out/report"
+    "report": "playwright show-report out/report",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.0"
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.19.4",
+    "typescript": "~5.9.3"
   }
 }

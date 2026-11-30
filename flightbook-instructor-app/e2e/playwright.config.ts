@@ -7,6 +7,12 @@ import { API_URL } from './tests/seed-data.js';
 // compare.sh points E2E_WWW at a build of the base ref to record baselines.
 const www = path.resolve(process.env.E2E_WWW ?? '../dist/flightbook-instructor-app/browser');
 const port = Number(process.env.E2E_PORT ?? 4400);
+// E2E_VIDEO=1 records every test (out/results/<test>/video.webm, also in the
+// HTML report), slowed down by E2E_SLOWMO ms per action (default 300) so the
+// steps can be followed when watching it.
+const video = !!process.env.E2E_VIDEO;
+const slowMo = Number(process.env.E2E_SLOWMO ?? (video ? 300 : 0));
+const viewport = { width: 1440, height: 900 };
 
 export default defineConfig({
   testDir: './tests',
@@ -31,8 +37,10 @@ export default defineConfig({
     timezoneId: 'Europe/Zurich',
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
+    video: video ? { mode: 'on', size: viewport } : 'off',
+    launchOptions: { slowMo },
   },
-  projects: [{ name: 'desktop-chrome', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: [{ name: 'desktop-chrome', use: { ...devices['Desktop Chrome'], viewport } }],
   webServer: {
     command: `node serve.mjs "${www}" ${port} ${API_URL}`,
     port,

@@ -4,3 +4,4 @@ out/
 # Baselines are machine-specific (fonts, Chrome version) and are regenerated
 # from a base ref by compare.sh, so they are not committed.
 __screenshots__/
+.cache/

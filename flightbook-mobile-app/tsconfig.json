@@ -18,6 +18,10 @@
     "resolveJsonModule": true,
     "useDefineForClassFields": false
   },
+  // e2e/ is a separate Node project with its own tsconfig.json. Without this,
+  // editors check its files against the app's options (and `files`/`include`
+  // of tsconfig.app.json etc. are unaffected).
+  "exclude": ["node_modules", "e2e"],
   "angularCompilerOptions": {
     "fullTemplateTypeCheck": true,
     "strictInjectionParameters": true

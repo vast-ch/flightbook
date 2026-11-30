@@ -1,5 +1,6 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { PG_CONTAINER } from './seed-data.js';
 
@@ -8,6 +9,30 @@ const BLANK_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 );
+
+// Google Fonts (Sora, Material Icons, Material Symbols — src/index.html) are
+// fetched once and then served from here, so icons render as icons, not as
+// their ligature text, without each run depending on Google. Not committed;
+// delete it to pick up new font versions.
+const FONT_CACHE = new URL('../.cache/fonts/', import.meta.url);
+const FONT_HOSTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+const KEPT_HEADERS = ['content-type', 'access-control-allow-origin', 'timing-allow-origin'];
+
+async function serveFont(route: Route) {
+  const key = createHash('sha1').update(route.request().url()).digest('hex');
+  const body = new URL(`${key}.body`, FONT_CACHE);
+  const meta = new URL(`${key}.json`, FONT_CACHE);
+  if (!fs.existsSync(body)) {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response }); // don't cache failures
+    fs.mkdirSync(FONT_CACHE, { recursive: true });
+    const headers = Object.fromEntries(Object.entries(response.headers()).filter(([k]) => KEPT_HEADERS.includes(k)));
+    fs.writeFileSync(body, await response.body());
+    fs.writeFileSync(meta, JSON.stringify({ url: route.request().url(), headers }));
+  }
+  const { headers } = JSON.parse(fs.readFileSync(meta, 'utf8'));
+  await route.fulfill({ status: 200, headers, body: fs.readFileSync(body) });
+}
 
 export function token(): string {
   const f = new URL('token.txt', AUTH);
@@ -37,7 +62,7 @@ export const test = base.extend<Fixtures>({
   consoleErrors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('console', (m) => {
-      // Requests the page fixture blocks on purpose (Google Fonts, …).
+      // Requests the page fixture blocks on purpose.
       if (m.type() === 'error' && !m.text().includes('ERR_BLOCKED_BY_CLIENT')) errors.push(m.text());
     });
     page.on('pageerror', (e) => errors.push(`Uncaught: ${e.message}`));
@@ -45,13 +70,15 @@ export const test = base.extend<Fixtures>({
   },
 
   page: async ({ page, loggedIn }, use) => {
-    // Nothing leaves the machine: external requests would make screenshots
-    // slow, flaky and dependent on someone else's server. Images get a
-    // transparent pixel, the rest fails.
+    // Nothing else leaves the machine: external requests would make
+    // screenshots slow, flaky and dependent on someone else's server. Images
+    // get a transparent pixel, the rest fails. Fonts come from the cache.
     await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) =>
-      route.request().resourceType() === 'image'
-        ? route.fulfill({ contentType: 'image/png', body: BLANK_PNG })
-        : route.abort('blockedbyclient'),
+      FONT_HOSTS.test(route.request().url())
+        ? serveFont(route)
+        : route.request().resourceType() === 'image'
+          ? route.fulfill({ contentType: 'image/png', body: BLANK_PNG })
+          : route.abort('blockedbyclient'),
     );
     await page.addInitScript(
       ([t, loggedIn]) => {
