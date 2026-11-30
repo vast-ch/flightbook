@@ -1,6 +1,6 @@
 # CLAUDE.md — flightbook-mobile-app
 
-Angular 21 (standalone components, signals, Zone.js) + Ionic 9 + Capacitor. A paragliding
+Angular 22 (standalone components, signals, zoneless, OnPush) + Ionic 9 + Capacitor. A paragliding
 logbook. This file records what is specific to *this* app and what has actually
 caught people out; the global `~/.claude/CLAUDE.md` still applies for everything
 else.
@@ -44,6 +44,43 @@ file and the surrounding code.
 - Ionic's reset sets `body { word-wrap: break-word }`, which permits mid-word
   breaks. A required-field marker is a zero-width `.fb-row__req` span for that
   reason — see the comment on `.fb-row__label`.
+
+## Change detection (zoneless + OnPush)
+
+- No Zone.js (`provideZonelessChangeDetection()` in `app.config.ts`), and every
+  component is `ChangeDetectionStrategy.OnPush`. New components too.
+- A template only updates when Angular is told: a signal it reads changed, a
+  template event fired, an `@Input` got a new reference, or `markForCheck()`.
+  A plain field written after `await`, in a `subscribe`, an Ionic alert/action
+  sheet `handler`, `modal.onWillDismiss()`, a Worker or a third-party listener
+  silently never renders. Prefer a signal; use `markForCheck()` for
+  `ngModel`-bound model objects.
+- `markForCheck()` reaches the component and its **ancestors**, not children.
+  A parent that mutates an object an OnPush child takes as `@Input` must hand
+  over a new reference - see `republishFlight()` in flight-add/flight-edit.
+- `NgZone.run()` is a no-op now; it does not render anything.
+- A `ControlValueAccessor` must `markForCheck()` in `writeValue` /
+  `setDisabledState` (forms call them from a microtask) - see `phone-number`.
+- Guard: `e2e/` `npm run test:cd` runs a dev build with exhaustive
+  `checkNoChanges`; any unnotified binding fails as NG0100.
+
+## Bootstrap and routing (standalone, no NgModules)
+
+- `main.ts` → `bootstrapApplication(AppComponent, appConfig)`. App-wide
+  providers live in `app/app.config.ts`, routes in `app/app.routes.ts`; every
+  page is lazy via `loadComponent`. Don't add NgModules or `*.module.ts` files.
+- A provider a page needs goes in its `@Component({ providers })` or in
+  `app.config.ts`, not in a route module (see `NxgTransalteSortPipe` on
+  control-sheet).
+- ngx-translate 18: set up once in `app.config.ts` with
+  `provideTranslateService` + `provideTranslateHttpLoader`. There is no
+  `TranslateModule` any more - components import the standalone
+  `TranslatePipe`. `translate.currentLang` is a signal (`getCurrentLang()` for a
+  snapshot); the old default language is the "fallback" language
+  (`setFallbackLang`).
+- Charts: ng2-charts 11 + chart.js 4. Components import `BaseChartDirective`;
+  Chart.js registerables come from `provideCharts(withDefaultRegisterables())`
+  in `app.config.ts`. `[plugins]` applies to that one chart only.
 
 ## State
 
@@ -97,19 +134,40 @@ and `docker` are replaced at build time.
 
 - `npx tsc --noEmit -p tsconfig.app.json` and `npx ng build`. The sandbox aborts
   `ng build` with SIGABRT — run it unsandboxed.
-- `tsconfig.app.json` sets `"strict": false`. There are ~299 pre-existing strict
-  errors; don't add more. `Number.isFinite()` does **not** narrow
+- `"strict": false` is pinned in `tsconfig.json` (TypeScript 6 defaults it to
+  true). There are ~299 pre-existing strict errors; don't add more.
+  `strictTemplates: false` is pinned too (Angular 22 defaults it to true).
+- No `baseUrl` (deprecated in TS 6): `'src/...'` imports resolve through
+  `paths` in `tsconfig.json`.
+- Template `?.` returns `undefined` since Angular 22 (was `null`). Don't add
+  `$safeNavigationMigration(...)`; write templates that don't care which.
+- `HttpClient` stays on XHR (`withXhr()` in `app.config.ts`); Angular 22's
+  default is `fetch`. `Number.isFinite()` does **not** narrow
   `number | undefined`.
-- **Unit tests:** `npx ng test --watch=false --browsers=ChromeHeadless` (run
-  unsandboxed). Only pure-logic specs live here (`shared/util/format.spec.ts`,
+- **Unit tests:** `npx ng test --watch=false` (run unsandboxed). Vitest via
+  `@angular/build:unit-test` in browser mode (Playwright Chromium, headless) -
+  not jsdom: the marker spec really loads an image. Vitest globals, not
+  Jasmine: `expect(value, 'message')`, not `.withContext()`; `vi.fn()`, not
+  `jasmine.createSpy`. Test `polyfills` is `[]` (zoneless). Only pure-logic
+  specs live here (`shared/util/format.spec.ts`,
   `place-map/place-marker.style.spec.ts`); the generated "should create" smoke
   specs were deleted because they tested nothing the e2e suite doesn't. Add unit
   specs for logic (formatting, parsing, store calculations), not for rendering.
+- **Change detection:** `cd e2e && npm run test:cd` - see the section above.
+  Run it for anything touching component state.
 - **e2e:** `e2e/` runs Playwright against the built app and a local API
   (Postgres in Docker, seeded user, no Keycloak). `e2e/compare.sh [ref]`
   screenshots every screen on a base ref and diffs the working tree against it,
   plus form flows checked through the API — run it for dependency upgrades and
   styling changes. See `e2e/README.md`.
+- **Old devices are still supported**, below Angular 22's minimum (Safari 17,
+  Chrome 119): iOS 16.4 (`IPHONEOS_DEPLOYMENT_TARGET`) and Android minSdk 24,
+  where the System WebView is the browser - `browserslist` floor Chrome 111;
+  the WebView stops updating at 119 on Android 7, 138 on Android 8/9. Keep
+  `browserslist` as it is - the "Unsupported browsers" build warning is
+  expected; dropping those entries would stop esbuild lowering syntax/CSS for
+  them. After dependency upgrades run `cd e2e && npm run check:compat`, which
+  scans the production bundle for runtime APIs newer than either target.
 - For anything visual, measuring beats eyeballing. Chrome is available; rendering
   the real built stylesheet and reading geometry out of `getBoundingClientRect()`
   has repeatedly contradicted a plausible-sounding guess. Note that a `padding`

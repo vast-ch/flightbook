@@ -1,7 +1,7 @@
-import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectionStrategy, AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewEncapsulation, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ModalController, IonContent, IonButton, createGesture, Gesture, GestureDetail } from '@ionic/angular';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { StarRatingComponent } from 'src/app/shared/components/star-rating/star-rating.component';
 
 /**
@@ -25,11 +25,12 @@ const DISMISS_VELOCITY = 0.4;
     // avoid :host - it does not apply once encapsulation is off.
     encapsulation: ViewEncapsulation.None,
     imports: [
-        TranslateModule,
+        TranslatePipe,
         StarRatingComponent,
         IonContent,
         IonButton
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ControlSheetDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
 

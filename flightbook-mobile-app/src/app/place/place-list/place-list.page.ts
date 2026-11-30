@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewChild, OnDestroy } from '@angul
 import { NavController, LoadingController, ActionSheetController, IonIcon, IonContent, IonItem, IonList, IonInfiniteScroll, IonInfiniteScrollContent } from '@ionic/angular';
 import { takeUntil } from 'rxjs/operators';
 import { Subject, firstValueFrom } from 'rxjs';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Place } from 'src/app/place/shared/place.model';
 import { XlsxExportService } from 'src/app/shared/services/xlsx-export.service';
 import { SpreadsheetDownloadService } from 'src/app/shared/services/spreadsheet-download.service';
@@ -12,7 +12,7 @@ import { json2csv } from 'json-2-csv';
 import { MapUtil } from 'src/app/shared/util/MapUtil';
 import { RouterLink } from '@angular/router';
 import { NavigationService } from 'src/app/shared/services/navigation.service';
-import { FlagsModule } from 'nxt-flags';
+import { FlagComponent } from 'nxt-flags';
 import { addIcons } from "ionicons";
 import { add, locationOutline, shareOutline, chevronBack, chevronForward } from "ionicons/icons";
 
@@ -23,8 +23,8 @@ import { add, locationOutline, shareOutline, chevronBack, chevronForward } from 
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         RouterLink,
-        FlagsModule,
-        TranslateModule,
+        FlagComponent,
+        TranslatePipe,
         IonIcon,
         IonContent,
         IonItem,
@@ -54,7 +54,7 @@ export class PlaceListPage implements OnDestroy {
         private xlsxExportService: XlsxExportService,
         private spreadsheetDownloadService: SpreadsheetDownloadService
     ) {
-        this.lang = this.translate.currentLang;
+        this.lang = this.translate.getCurrentLang();
         addIcons({
             add,
             locationOutline,

@@ -1,9 +1,9 @@
-import { Component, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { LoadingController, AlertController, IonContent, IonFooter, IonButton, IonIcon } from '@ionic/angular';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import HttpStatusCode from '../../shared/util/HttpStatusCode';
 import { Glider } from '../shared/glider.model';
 import { GliderStore } from '../shared/glider.store';
@@ -20,18 +20,20 @@ import { GliderFormComponent } from '../../form/glider-form/glider-form';
     styleUrls: ['./glider-edit.page.scss'],
     imports: [
         GliderFormComponent,
-        TranslateModule,
+        TranslatePipe,
         IonContent,
         IonFooter,
         IonButton,
         IonIcon
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GliderEditPage implements OnDestroy {
     unsubscribe$ = new Subject<void>();
     private gliderId: number;
     glider: Glider;
-    deleteDisabled: boolean;
+    /** Enabled once the flight count comes back as 0 - an HTTP answer. */
+    deleteDisabled = signal(true);
 
     constructor(
         private activeRoute: ActivatedRoute,
@@ -42,7 +44,6 @@ export class GliderEditPage implements OnDestroy {
         private alertController: AlertController,
         private translate: TranslateService
     ) {
-        this.deleteDisabled = true;
         this.gliderId = +this.activeRoute.snapshot.paramMap.get('id');
         this.glider = this.gliderStore.gliders().find(glider => glider.id === this.gliderId);
         this.glider = structuredClone(this.glider);
@@ -51,7 +52,7 @@ export class GliderEditPage implements OnDestroy {
         }
         this.flightStore.nbFlightsByGliderId(this.gliderId).pipe(takeUntil(this.unsubscribe$)).subscribe((resp: any) => {
             if (resp.nbFlights == 0) {
-                this.deleteDisabled = false;
+                this.deleteDisabled.set(false);
             }
         });
         addIcons({ 'chevron-back': chevronBack });

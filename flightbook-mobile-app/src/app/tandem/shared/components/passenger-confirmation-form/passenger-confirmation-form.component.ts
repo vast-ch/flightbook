@@ -1,7 +1,7 @@
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActionSheetController, IonButton, IonContent, IonIcon, IonInput, IonToggle, ModalController, IonSelect, IonSelectOption } from '@ionic/angular';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DatePipe } from '@angular/common';
 import { addIcons } from 'ionicons';
 import { chevronForward, close } from 'ionicons/icons';
@@ -26,7 +26,7 @@ const LANGUAGES = SUPPORTED_LANGUAGES;
   imports: [
     FormsModule,
     DatePipe,
-    TranslateModule,
+    TranslatePipe,
     IonButton,
     IonIcon,
     IonContent,
@@ -34,7 +34,8 @@ const LANGUAGES = SUPPORTED_LANGUAGES;
     IonToggle,
     IonSelect,
     IonSelectOption
-  ]
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PassengerConfirmationFormComponent implements OnDestroy {
   unsubscribe$ = new Subject<void>();
@@ -111,7 +112,7 @@ export class PassengerConfirmationFormComponent implements OnDestroy {
   }
 
   get languageCode(): string {
-    return (this.translate.currentLang || this.translate.getDefaultLang() || '').toUpperCase();
+    return (this.translate.getCurrentLang() || this.translate.getFallbackLang() || '').toUpperCase();
   }
 
   /** Everything the passenger has to give before they can sign. */
@@ -137,7 +138,12 @@ export class PassengerConfirmationFormComponent implements OnDestroy {
     // Narrowed like every other switch in the app: an unshipped code sticks in
     // translate.currentLang while its bundle 404s, and every date binding given
     // that locale then throws NG0701 on each change-detection pass.
-    this.translate.use(resolveLanguage(lang));
+    // The handler runs from the action sheet, outside any Angular listener, and
+    // languageCode is a getter: re-check once the bundle has loaded.
+    this.translate.use(resolveLanguage(lang)).subscribe({
+      next: () => this.cdr.markForCheck(),
+      error: () => { /* the missing bundle is reported by the loader */ }
+    });
   }
 
   // ---- Signature ------------------------------------------------------
@@ -151,6 +157,10 @@ export class PassengerConfirmationFormComponent implements OnDestroy {
     this.signaturePad = new SignaturePad(canvas, {
       penColor: this.colorService.getIonTextColor()
     });
+    // Strokes arrive through signature_pad's own pointer listeners, which tell
+    // Angular nothing: without this, Save and the clear button would keep the
+    // "empty" state they had before the passenger signed.
+    this.signaturePad.addEventListener('endStroke', () => this.cdr.markForCheck());
 
     // The size has to be passed: fromDataURL defaults to
     // `canvas.width / devicePixelRatio`, and this bitmap is in CSS pixels, so

@@ -1,9 +1,9 @@
-import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, signal, ChangeDetectorRef, inject } from '@angular/core';
 import { ControlSheet } from 'src/app/shared/domain/control-sheet';
 import { SchoolService } from '../shared/school.service';
 import { Subject, takeUntil } from 'rxjs';
 import { AlertController, LoadingController, ModalController, IonContent, IonIcon, IonModal, IonDatetime } from '@ionic/angular';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ControlSheetDetailsComponent } from '../shared/components/control-sheet-details/control-sheet-details.component';
 import { NxgTransalteSortPipe } from 'src/app/shared/pipes/nxg-transalte-sort.pipe';
 import { DatePipe } from '@angular/common';
@@ -29,15 +29,24 @@ type SkillRow = { key: string, value: number };
         DatePipe,
         IonDatetime,
         StarRatingComponent,
-        TranslateModule,
+        TranslatePipe,
         IonContent,
         IonIcon,
         IonModal
-    ]
+    ],
+    // Injected to sort translated options; was a provider of the old ControlSheetPageModule.
+    providers: [NxgTransalteSortPipe],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ControlSheetPage implements OnInit, OnDestroy {
     unsubscribe$ = new Subject<void>();
+    /**
+     * The sheet and everything derived from it (rows, progress, exam dates) are
+     * plain fields rewritten together after the load and after a rating saved
+     * from the skill modal: both paths end in markForCheck().
+     */
     controlSheet: ControlSheet | undefined;
+    private cdr = inject(ChangeDetectorRef);
 
     orderedAltitudeFlight: SkillRow[] = [];
     orderedTheory: SkillRow[] = [];
@@ -201,6 +210,7 @@ export class ControlSheetPage implements OnInit, OnDestroy {
                     ? new Date(this.controlSheet.passPracticeExam).toISOString()
                     : new Date().toISOString();
                 this.orderControlSheet(controlSheet);
+                this.cdr.markForCheck();
                 await loading.dismiss();
             },
             error: async () => {
@@ -271,6 +281,8 @@ export class ControlSheetPage implements OnInit, OnDestroy {
             rows[index] = { key, value };
         }
         this.refreshProgress();
+        // Called by the skill modal through `persist`, not by this template.
+        this.cdr.markForCheck();
 
         await this.postControlSheet();
     }

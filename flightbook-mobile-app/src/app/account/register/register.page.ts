@@ -1,11 +1,11 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy } from '@angular/core';
 import { LoadingController, AlertController, IonContent, IonFooter, IonIcon, IonInput, IonButton } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowBack, eyeOutline, eyeOffOutline } from 'ionicons/icons';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { Router } from '@angular/router';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import HttpStatusCode from '../../shared/util/HttpStatusCode';
 import { User } from 'src/app/account/shared/user.model';
 import { AccountService } from '../shared/account.service';
@@ -18,14 +18,15 @@ import { PhoneNumberComponent } from 'src/app/shared/components/phone-number/pho
     styleUrls: ['./register.page.scss'],
     imports: [
         FormsModule,
-        TranslateModule,
+        TranslatePipe,
         IonContent,
         IonFooter,
         IonIcon,
         IonInput,
         IonButton,
         PhoneNumberComponent
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterPage implements OnInit, OnDestroy {
     unsubscribe$ = new Subject<void>();

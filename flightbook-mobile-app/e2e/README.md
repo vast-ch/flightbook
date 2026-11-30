@@ -42,6 +42,48 @@ npm run stack:down
 
 `E2E_WWW=<dir>` serves a different build (e.g. one made from another branch).
 
+### Change-detection check (zoneless / OnPush)
+
+```sh
+npm run test:cd         # or: ./cd-check.sh [playwright args]
+```
+
+Builds the app with the `e2e` configuration — dev mode, `environment.e2e.ts`,
+which turns on `provideCheckNoChangesConfig({ exhaustive: true, interval })` —
+into `out/cd-build`, and runs the whole suite against it with screenshots
+skipped (`E2E_CD_CHECK=1`). A binding that changed without Angular being
+notified logs NG0100, and every test fails on console errors. The default run
+and `compare.sh` still test the production build.
+
+`tests/interactions.spec.ts` covers the async interactions a migration tends
+to break (filter count, date picker, statistics periods, IGC import via the
+xc-score worker, place autocomplete, swipe-delete, infinite scroll, language
+switch). It runs with `clock: 'running'`: under the default frozen clock RxJS
+`debounceTime` never fires.
+
+### Old-device compatibility check (iOS 16.4, Android WebView 111)
+
+```sh
+npm run check:compat    # or: node compat-check.mjs [existing-build-dir]
+```
+
+The app supports devices below Angular 22's minimum (Safari 17, Chrome 119):
+iOS 16.4 (`IPHONEOS_DEPLOYMENT_TARGET`) and, on Android (minSdk 24), System
+WebView 111 - the `browserslist` floor. The WebView updates through the Play
+Store, but stops at Chrome 119 on Android 7 and 138 on Android 8/9.
+
+`browserslist` makes esbuild lower syntax and CSS for these targets - but not
+runtime APIs. This builds production into `out/compat-build` and scans the
+bundle for APIs newer than each target (`Promise.withResolvers`,
+`Object.groupBy`, the Set methods, `Array.fromAsync`, `URL.canParse`,
+`@starting-style`, ...), reporting per target. Known-safe uses
+(feature-detected, or a library's own method of the same name) are `allow`
+rules in `compat-check.mjs`. A finding means: add a targeted polyfill to
+`src/polyfills.ts`, or an `allow` rule after checking the printed context. Run
+it after Angular, Ionic or library upgrades. It is a pattern scan, so a run in
+an iOS 16.4 simulator / old-WebView emulator is still the real test after a
+major upgrade.
+
 ## How it works
 
 - **Database:** `postgis/postgis:15-3.4`, the image flightbook-api's own e2e

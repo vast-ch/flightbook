@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom, Subject } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
@@ -6,7 +6,7 @@ import { AlertController, LoadingController, IonContent, IonButton, IonFooter, I
 import { DatePipe } from '@angular/common';
 import { addIcons } from 'ionicons';
 import { chevronBack, downloadOutline } from 'ionicons/icons';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import HttpStatusCode from '../../shared/util/HttpStatusCode';
 import { v4 as uuidv4 } from 'uuid';
 import { FileUploadService } from 'src/app/flight/shared/fileupload.service';
@@ -35,13 +35,14 @@ import { NavigationService } from 'src/app/shared/services/navigation.service';
     imports: [
         FileInputComponent,
         FlightFormComponent,
-        TranslateModule,
+        TranslatePipe,
         DatePipe,
         IonContent,
         IonButton,
         IonFooter,
         IonIcon
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FlightEditPage implements OnInit, OnDestroy {
     unsubscribe$ = new Subject<void>();
@@ -50,10 +51,16 @@ export class FlightEditPage implements OnInit, OnDestroy {
     private decoder = new TextDecoder('utf-8');
     public FlightValidationState = FlightValidationState;
     public TandemSchoolPaymentState = TandemSchoolPaymentState;
+    /**
+     * A mutable model shared with flight-form and filled in after awaits (the
+     * load, the IGC parse): each such write ends in a new reference and
+     * markForCheck() - see republishFlight().
+     */
     flight: Flight = new Flight();
-    gliders: Glider[] = [];
-    igcFile: string;
-    schools: School[];
+    gliders = signal<Glider[]>([]);
+    igcFile = signal<string | undefined>(undefined);
+    schools = signal<School[] | undefined>(undefined);
+    private cdr = inject(ChangeDetectorRef);
     tandemSchools = this.tandemSchoolService.schools;
 
     constructor(
@@ -121,11 +128,13 @@ export class FlightEditPage implements OnInit, OnDestroy {
             }
 
             // archived: "0" for this request only - see flight-add.
+            // The flight was loaded and prepared after an await.
+            this.cdr.markForCheck();
+
             this.gliderStore.getGliders({ store: false, archived: "0" }).pipe(takeUntil(this.unsubscribe$)).subscribe((resp: Glider[]) => {
-                this.gliders = resp;
-                if (!this.gliders.find(glider => glider.id === this.flight.glider.id)) {
-                    this.gliders.push(this.flight.glider);
-                }
+                this.gliders.set(resp.find(glider => glider.id === this.flight.glider.id)
+                    ? resp
+                    : [...resp, this.flight.glider]);
             });
             this.loadIgcData();
 
@@ -139,13 +148,24 @@ export class FlightEditPage implements OnInit, OnDestroy {
     ngOnInit() {
         this.dataLoading();
         this.schoolService.getSchools().then((schools: School[]) => {
-            this.schools = schools;
+            this.schools.set(schools);
         });
     }
 
     ngOnDestroy() {
         this.unsubscribe$.next();
         this.unsubscribe$.complete();
+    }
+
+    /**
+     * Republishes `flight` as a new object after it was written in place (an
+     * HTTP answer, the IGC parse). flight-form and its glider select are
+     * OnPush: an unchanged reference would leave them showing the old values,
+     * and markForCheck() only reaches this page and its ancestors.
+     */
+    private republishFlight() {
+        this.flight = Object.assign(new Flight(), this.flight);
+        this.cdr.markForCheck();
     }
 
     async saveFlight(flight: Flight) {
@@ -198,7 +218,7 @@ export class FlightEditPage implements OnInit, OnDestroy {
 
     async downloadIgc() {
         const filename = `flight_${this.flight.date}_${this.flight.number}.igc`;
-        await this.igcDownloadService.download({ filename, content: this.igcFile });
+        await this.igcDownloadService.download({ filename, content: this.igcFile() });
     }
 
     async copy() {
@@ -259,7 +279,7 @@ export class FlightEditPage implements OnInit, OnDestroy {
     private async copyIgc(loading: any) {
         await loading.present();
         const destinationFileName = `${uuidv4()}-${this.flight.igc.filepath.substring(37)}`;
-        const file: File = new File([this.igcFile], destinationFileName);
+        const file: File = new File([this.igcFile()], destinationFileName);
         const formData = new FormData();
         formData.append('file', file, destinationFileName);
         try {
@@ -291,7 +311,9 @@ export class FlightEditPage implements OnInit, OnDestroy {
 
         await loading.present();
 
-        this.igcFile = await this.igcService.getIgcFileContentAndPrefillFlight(this.flight, this.flight.igcFile, override);
+        this.igcFile.set(await this.igcService.getIgcFileContentAndPrefillFlight(this.flight, this.flight.igcFile, override));
+        // The parse wrote into this.flight.
+        this.republishFlight();
 
         await loading.dismiss();
     }
@@ -323,7 +345,7 @@ export class FlightEditPage implements OnInit, OnDestroy {
         if (this.flight.igc && this.flight.igc.filepath) {
             this.fileUploadService.getFile(this.flight.igc.filepath).pipe(takeUntil(this.unsubscribe$)).subscribe(async blob => {
                 const blobText = await blob.text();
-                this.igcFile = this.decoder.decode(new Uint8Array(JSON.parse(blobText).data));
+                this.igcFile.set(this.decoder.decode(new Uint8Array(JSON.parse(blobText).data)));
             })
         }
     }
