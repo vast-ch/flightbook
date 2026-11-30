@@ -1,6 +1,7 @@
 // Creates an instructor, a school (instructor = admin team member), its
-// students, a tandem pilot and a pilot with a login (also registered in the
-// fake Keycloak) directly in Postgres, and mints a legacy JWT for the instructor
+// students (the first three with flights), a tandem pilot and a pilot with a
+// login (also registered in the fake Keycloak) directly in Postgres, and mints
+// a legacy JWT for the instructor
 // (the API's CompositeAuthGuard falls back to JWT_SECRET-signed tokens when
 // Keycloak rejects them). Appointments are created per test by the specs.
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,7 @@ const newUser = (u) =>
 
 const instructorId = newUser(SEED.instructor);
 const schoolConfig = {
-  schoolModule: { active: true, validateFlights: false, userCanEditControlSheet: true },
+  schoolModule: { active: true, validateFlights: true, userCanEditControlSheet: true },
   tandemModule: { active: true },
 };
 const schoolId = psql(`
@@ -39,9 +40,35 @@ const schoolId = psql(`
 psql(`insert into data.team_member (admin, user_id, school_id) values (true, ${instructorId}, ${schoolId})`);
 // Not a student, so specs that subscribe "every student" leave it out.
 psql(`insert into data.tandem_pilot (user_id, school_id) values (${newUser(SEED.tandemPilot)}, ${schoolId})`);
+const studentUserIds = [];
 for (const s of SEED.students) {
   const userId = newUser(s);
+  studentUserIds.push(userId);
   psql(`insert into data.student (user_id, school_id) values (${userId}, ${schoolId})`);
+}
+
+// Flights of the first students: own glider and places. Created a month ago,
+// so they are older than any archiving a test does (archived students only
+// show flights created before they were archived).
+const flightOwners = [...new Set(SEED.flights.map((f) => f.student))];
+const gear = {};
+for (const i of flightOwners) {
+  const u = studentUserIds[i];
+  gear[i] = {
+    glider: psql(`insert into data.glider (user_id, brand, name, tandem) values (${u}, ${q(SEED.glider.brand)}, ${q(SEED.glider.name)}, false) returning id`),
+    start: psql(`insert into data.place (user_id, name, altitude, country) values (${u}, ${q(SEED.places.start)}, 1590, 'ch') returning id`),
+    landing: psql(`insert into data.place (user_id, name, altitude, country) values (${u}, ${q(SEED.places.landing)}, 780, 'ch') returning id`),
+  };
+}
+for (const [n, f] of SEED.flights.entries()) {
+  const g = gear[f.student];
+  const validation = f.validated
+    ? `'VALIDATED', ${schoolId}, ${instructorId}, now() - interval '20 days'`
+    : 'null, null, null, null';
+  psql(`insert into data.flight (user_id, glider_id, start_id, landing_id, date, time, km, description, shv_alone, timestamp,
+          validation_state, validation_school_id, validation_user_id, validation_timestamp)
+        values (${studentUserIds[f.student]}, ${g.glider}, ${g.start}, ${g.landing}, '${f.date}', '${f.time}', ${f.km}, ${q(f.description)}, false,
+          now() - interval '30 days' + make_interval(mins => ${n}), ${validation})`);
 }
 
 // The pilot who logs in: a Keycloak user first (its id goes in keycloak_id,

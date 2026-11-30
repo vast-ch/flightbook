@@ -10,9 +10,16 @@ behave the same?" after a change or upgrade, and pinning down reported bugs.
 - `tests/bugfix/` — one spec per reported bug, describing the *expected*
   behaviour. They clean up what they create.
 - `tests/use-case/` — whole user journeys, step by step, checked on screen and
-  in the database, with a screenshot baseline for every step's screen. `enrollment.spec.ts`: following an invitation link as a
-  student (with and without an existing account), team member and tandem
-  pilot, and with an invalid token.
+  in the database, with a screenshot baseline for every step's screen.
+  - `enrollment.spec.ts`: following an invitation link as a student (with and
+    without an existing account), team member and tandem pilot, and with an
+    invalid token.
+  - `student.spec.ts`: adding a student (the e-mail form); with flight
+    validation: control sheet, note, validating and rejecting a flight (the
+    comment on hover), the "alone" toggle, printing the flightbook (the PDF
+    tab is screenshotted), archiving and what an archived student still
+    allows, switching students; the same without validation, switched off in
+    the configuration.
 
 Screens are captured in Chrome at 1440×900, German (`de-CH`).
 
@@ -86,8 +93,9 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   for such a pilot), because the API would ask Stripe for it.
 - **Seed data** lives in `tests/seed-data.js`, shared by the seeder and the
   assertions: an instructor (admin of the school), a school with school and
-  tandem module on, 17 students, a tandem pilot and a pilot with a login but
-  no role at the school, all inserted as SQL.
+  tandem module and flight validation on, 17 students (the first three with
+  a glider, places and flights, some validated), a tandem pilot and a pilot
+  with a login but no role at the school, all inserted as SQL.
   Appointments are created by each spec and removed afterwards, relative to
   the database's "today".
 - **Baselines:** `compare.sh` records them from `tests/routes.spec.ts` and
@@ -108,6 +116,8 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   network beyond localhost apart from the font cache's first fill. External
   images get a blank pixel, everything else external is blocked.
   `screenshot.css` hides focus indicators while capturing.
+  `student.spec.ts` fixes the browser clock (22.10.2026), because the app
+  fills in today's date itself (new note, printout).
 - **Baselines** (`__screenshots__/`) are not committed: they depend on the
   machine's Chrome and fonts, and `compare.sh` regenerates them from the base
   ref every time.

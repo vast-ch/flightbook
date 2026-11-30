@@ -23,4 +23,19 @@ export const SEED = {
     firstname: `Student${String(i + 1).padStart(2, '0')}`,
     lastname: 'Pilot',
   })),
+  // Flights of the first three students (index into `students`), logged with
+  // their own glider between their own places. The school validates flights:
+  // `validated` ones count in the statistics, the others are "to check".
+  // Student01: three to check. Student02: one validated, one to check.
+  // Student03: one to check. The student use case works on these.
+  glider: { brand: 'Advance', name: 'Alpha 7' },
+  places: { start: 'Niederbauen', landing: 'Emmetten' },
+  flights: [
+    { student: 0, date: '2026-09-05', time: '00:08:00', km: 2, description: 'Erster Höhenflug, ruhige Bedingungen.' },
+    { student: 0, date: '2026-09-12', time: '00:11:00', km: 3, description: 'Kreise links und rechts geübt.' },
+    { student: 0, date: '2026-09-19', time: '00:14:00', km: 4, description: 'Landevolte mit Seitenwind.' },
+    { student: 1, date: '2026-08-29', time: '00:09:00', km: 2, description: 'Ohren anlegen geübt.', validated: true },
+    { student: 1, date: '2026-09-06', time: '00:12:00', km: 3, description: 'Thermik am Hang.' },
+    { student: 2, date: '2026-09-13', time: '00:10:00', km: 2, description: 'Erster Flug der Saison.' },
+  ],
 };

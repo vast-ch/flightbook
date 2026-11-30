@@ -15,7 +15,7 @@
 //
 // Run with E2E_VIDEO=1 (npm run use-cases:video) to watch each flow.
 import type { Page } from '@playwright/test';
-import { expect, psql, schoolId, test, token } from '../fixtures';
+import { expect, expectScreen, psql, schoolId, test, token } from '../fixtures';
 import { API_URL, KEYCLOAK_URL, SEED } from '../seed-data.js';
 
 const SCHOOL = SEED.school.name;
@@ -76,17 +76,7 @@ const stepLabels = (page: Page) => page.locator('.fb-steps__label');
 const currentStep = (page: Page) => page.locator('.fb-steps__label--current');
 const field = (page: Page, name: string) => page.locator(`input[formcontrolname="${name}"]`);
 
-/**
- * A step's screen is reached: compare it with its baseline. With E2E_VIDEO it
- * also stays up for a moment, so the video shows it: slowMo only slows
- * actions, and a step without one (the payment screen before the Stripe
- * redirect, the confirmation) would flash by.
- */
-async function screen(page: Page, name: string) {
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(`enrollment--${name}.png`);
-  if (process.env.E2E_VIDEO) await page.waitForTimeout(1200);
-}
+const screen = (page: Page, name: string) => expectScreen(page, `enrollment--${name}`);
 
 /**
  * Payment status: the API asks Stripe for the user's subscription, which would

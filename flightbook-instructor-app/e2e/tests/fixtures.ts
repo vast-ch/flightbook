@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type Route } from '@playwright/test';
+import { test as base, expect, type Page, type PageAssertionsToHaveScreenshotOptions, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -103,6 +103,25 @@ export async function settle(page: Page) {
   // Material icons and fonts land a beat after networkidle.
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
+}
+
+/**
+ * A use-case step reached its screen: compare it with its baseline
+ * (`<name>.png`). With E2E_VIDEO the screen also stays up for a moment, so the
+ * video shows it: slowMo only slows actions, and a step without one would
+ * flash by. `options` go to toHaveScreenshot (e.g. `clip`).
+ */
+export async function expectScreen(page: Page, name: string, options: PageAssertionsToHaveScreenshotOptions = {}) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot(`${name}.png`, options);
+  if (process.env.E2E_VIDEO) await page.waitForTimeout(1200);
+}
+
+/** The "saved" snackbar shows `text`, then goes away (before the next screenshot). */
+export async function expectSnackbar(page: Page, text: string) {
+  const snackbar = page.locator('.mat-mdc-snack-bar-container');
+  await expect(snackbar).toContainText(text);
+  await expect(snackbar).toBeHidden({ timeout: 10_000 });
 }
 
 export async function waitForAppointments(page: Page) {
