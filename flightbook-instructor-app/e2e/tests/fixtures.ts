@@ -93,6 +93,23 @@ export const test = base.extend<Fixtures>({
           ? route.fulfill({ contentType: 'image/png', body: BLANK_PNG })
           : route.abort('blockedbyclient'),
     );
+    // Chrome follows macOS's scrollbar setting: with "automatic", scrollbars
+    // (and the space `scrollbar-gutter: stable` keeps for them) are 15 px wide
+    // while a mouse is connected and take no space without one, which shifts
+    // every scrolling table and list. Chrome's --hide-scrollbars hides them
+    // but still keeps the gutter; this removes both.
+    await page.addInitScript(() => {
+      const style = document.createElement('style');
+      style.textContent = '* { scrollbar-width: none !important; }';
+      // Init scripts can run before the document has an <html> element.
+      if (document.documentElement) document.documentElement.appendChild(style);
+      else
+        new MutationObserver((_, observer) => {
+          if (!document.documentElement) return;
+          document.documentElement.appendChild(style);
+          observer.disconnect();
+        }).observe(document, { childList: true });
+    });
     await page.addInitScript(
       ([t, loggedIn]) => {
         localStorage.setItem('language', 'de');

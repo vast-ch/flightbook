@@ -28,6 +28,14 @@ behave the same?" after a change or upgrade, and pinning down reported bugs.
     printing the registration list, the state and instructor filters, the
     calendar (dates, type colours, dropping a type on a day); an appointment
     without types (waiting list, edit, print); deleting an appointment.
+  - `tandem-pilot.spec.ts`: adding a tandem pilot (the e-mail form and its
+    notification); one additional flight field of each type (set up in the
+    configuration); the tandem pilot, through the mobile app's API calls,
+    choosing the school as tandem provider, logging flights with a tandem
+    glider (refused while a required field is missing or a value is wrong)
+    and passenger confirmations; the pilot's page with the confirmations and
+    the flights with the additional fields, paying a flight out with the
+    amount and rejecting one with a comment (shown on hover).
 
 Screens are captured in Chrome at 1440×900, German (`de-CH`).
 
@@ -124,7 +132,11 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
 - **Stability:** `de` locale, Europe/Zurich, reduced motion, one worker, no
   network beyond localhost apart from the font cache's first fill. External
   images get a blank pixel, everything else external is blocked.
-  `screenshot.css` hides focus indicators while capturing.
+  `screenshot.css` hides focus indicators while capturing. Scrollbars are
+  switched off (`scrollbar-width: none`, set in `tests/fixtures.ts`):
+  Chrome follows macOS's scrollbar setting, and with "automatic" a mouse
+  connecting or disconnecting changes their width (and that of the gutter
+  `scrollbar-gutter: stable` keeps), which shifts every scrolling table.
   `student.spec.ts` fixes the browser clock (22.10.2026), because the app
   fills in today's date itself (new note, printout).
   `appointment.spec.ts` can't: the API decides what is upcoming or past and
@@ -134,9 +146,11 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   records it in the same run). Recording writes the day to
   `__screenshots__/<project>/appointment.recorded-on`; on any other day the
   spec stops before its first step and says how to re-record.
-- **Student requests** (subscribing to an appointment as the mobile app does)
-  use a legacy JWT for that student, signed in the spec with the same
-  `JWT_SECRET` (`tokenFor` in `tests/fixtures.ts`).
+  `tandem-pilot.spec.ts` only uses fixed dates in the past.
+- **Mobile app requests** (a student subscribing to an appointment, a tandem
+  pilot logging a flight or a passenger confirmation) use a legacy JWT for
+  that user, signed in the spec with the same `JWT_SECRET` (`tokenFor` in
+  `tests/fixtures.ts`).
 - **Baselines** (`__screenshots__/`) are not committed: they depend on the
   machine's Chrome and fonts, and `compare.sh` regenerates them from the base
   ref every time.
