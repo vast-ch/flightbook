@@ -7,6 +7,9 @@
 //   flightbook, archiving, and what an archived student still allows.
 // - without flight validation (switched off in the configuration): control
 //   sheet, note, "alone" toggle, and no validation anywhere.
+// - the rest of a student's page: sorting the list, rating the level and an
+//   exercise, the theory exam date, editing and deleting a note, the tandem
+//   and appointment switches, and all of it again after a reload.
 //
 // Every step's screen is compared with a screenshot baseline
 // (student--<scenario>--<n>-<step>.png). The browser clock is fixed, so dates
@@ -314,6 +317,139 @@ test('student without flight validation: control sheet, note, alone — no valid
     await expectNoValidation(page);
     await shot('6-switch-student');
   });
+  expect(consoleErrors).toEqual([]);
+});
+
+test('student details: sorting, level, ratings, exam date, edit and delete a note, tandem and appointment switches', async ({ page, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const shot = (n: string) => expectScreen(page, `student--details--${n}`);
+  const studentUser = (email: string) => `(select id from data.app_user where email = '${email}')`;
+  const sheet = (column: string, table: string, join: string) =>
+    psql(`select coalesce(t.${column}::text, '') from data.control_sheet c join data.${table} t on t.id = c."${join}" where c.user_id = ${studentUser(STUDENT1.email)}`);
+  const student = () => psql(`select "isTandem" || '|' || "isAppointmentActive" from data.student where user_id = ${studentUser(STUDENT1.email)}`);
+  const listNames = () => page.locator('.fb-student-row');
+  const sortBy = page.getByRole('combobox', { name: 'Sortieren nach' });
+  const levelCard = page.locator('.fb-card--level');
+
+  await test.step('sort the list: most flights, most to check', async () => {
+    await openStudents(page);
+    await sortBy.click();
+    await page.getByRole('option', { name: 'Anzahl Flüge (absteigend)' }).click();
+    await expect(listNames().nth(0)).toContainText(name(STUDENT2)); // one validated flight
+    await sortBy.click();
+    await page.getByRole('option', { name: 'Anzahl nicht validierter Flüge' }).click();
+    for (const [i, s] of [STUDENT1, STUDENT2, STUDENT3].entries()) await expect(listNames().nth(i)).toContainText(name(s));
+    await expect(listNames().nth(0).locator('.fb-pill-danger')).toHaveText('3 zu prüfen');
+    await shot('1-sorted');
+  });
+
+  await test.step('rate the level', async () => {
+    await addControlSheet(page, STUDENT1.email);
+    await expect(levelCard).toContainText('0/3 bewertet');
+    const star = levelCard.getByRole('button', { name: 'Start: Bewertung 2 von 3' });
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/control-sheet/.test(r.url()));
+    await star.click();
+    expect((await saved).ok()).toBe(true);
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect(levelCard.getByRole('button', { name: 'Start: Bewertung 3 von 3' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(levelCard).toContainText('1/3 bewertet');
+    await expect.poll(() => sheet('start', 'level', 'levelId')).toBe('2');
+  });
+
+  await test.step('rate an exercise of the training hill', async () => {
+    await controlSheetCard(page).getByRole('button', { name: 'Übungshang 0/18', exact: true }).click();
+    const star = controlSheetCard(page).getByRole('button', { name: 'Auslegen: Bewertung 3 von 3' });
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/control-sheet/.test(r.url()));
+    await star.click();
+    expect((await saved).ok()).toBe(true);
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect(controlSheetCard(page).getByRole('button', { name: 'Übungshang 1/18', exact: true })).toBeVisible();
+    await expect.poll(() => sheet('auslegen', 'training_hill', 'trainingHillId')).toBe('3');
+    await shot('2-ratings');
+  });
+
+  await test.step('set the theory exam date', async () => {
+    const exams = page.locator('.fb-exam-row', { hasText: 'Theorie bestanden am' });
+    await expect(exams).toContainText('Nicht gesetzt');
+    await exams.getByRole('button', { name: 'Datum setzen' }).click();
+    const calendar = page.locator('mat-calendar');
+    await expect(calendar).toBeVisible(); // October 2026: the browser's today
+    const saved = page.waitForResponse((r) => r.request().method() === 'POST' && /\/control-sheet/.test(r.url()));
+    await calendar.locator('.mat-calendar-body-cell-content', { hasText: /^\s*15\s*$/ }).click();
+    expect((await saved).ok()).toBe(true);
+    await expect(calendar).toBeHidden();
+    await expect(exams).toContainText('15.10.2026');
+    await expect(exams.getByRole('button', { name: 'Ändern' })).toBeVisible();
+    await expect.poll(() => psql(`select pass_theory_exam from data.control_sheet where user_id = ${studentUser(STUDENT1.email)}`)).toBe('2026-10-15');
+    await shot('3-exam-date');
+  });
+
+  await test.step('edit a note', async () => {
+    await addNote(page, STUDENT1.email);
+    const edited = 'Wetterkunde besprochen, Föhnlage und Bise erkannt.';
+    await notesCard(page).getByRole('button', { name: 'Notiz bearbeiten' }).click();
+    const form = notesCard(page).locator('.fb-note-row--editing');
+    await expect(form.locator('textarea[formcontrolname="text"]')).toHaveValue(NOTE.text);
+    await form.locator('textarea[formcontrolname="text"]').fill(edited);
+    const reloaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/notes\?/.test(r.url()));
+    await form.getByRole('button', { name: 'Speichern' }).click();
+    await reloaded;
+    await expect(form).toBeHidden();
+    await expect(notesCard(page).getByText(edited)).toBeVisible();
+    await expect(notesCard(page).getByText(NOTE.text, { exact: true })).toHaveCount(0);
+    expect(notesOf(STUDENT1.email)).toBe(`${NOTE.title} / ${edited}`);
+  });
+
+  await test.step('delete it', async () => {
+    const reloaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/notes\?/.test(r.url()));
+    await notesCard(page).getByRole('button', { name: 'Notiz löschen' }).click();
+    await reloaded;
+    await expect(notesCard(page).getByText('Noch keine Notizen')).toBeVisible();
+    expect(notesOf(STUDENT1.email)).toBe('');
+  });
+
+  await test.step('a tandem student', async () => {
+    const tandem = page.getByRole('switch', { name: 'Tandem' });
+    await expect(tandem).toHaveAttribute('aria-checked', 'false');
+    // Only archived students have the appointment switch.
+    await expect(page.getByRole('switch', { name: 'Termine weiterhin ersichtlich?' })).toHaveCount(0);
+    await tandem.click();
+    await expect.poll(student).toBe('true|true');
+    await expect(tandem).toHaveAttribute('aria-checked', 'true');
+    await page.mouse.move(0, 0);
+    await shot('4-tandem');
+  });
+
+  await test.step('after a reload: as stored; a tandem student only has tandem flights', async () => {
+    await open(page, '/students');
+    await expect(detailName(page)).toHaveText(name(STUDENT1));
+    await expect(page.getByRole('switch', { name: 'Tandem' })).toHaveAttribute('aria-checked', 'true');
+    // Flown with a solo glider: neither listed nor to check.
+    await expect(page.locator('mat-card', { has: page.getByRole('heading', { name: 'Flüge', exact: true }) }).getByText('Keine Daten')).toBeVisible();
+    await expect(listRow(page, STUDENT1).locator('.fb-pill-danger')).toHaveCount(0);
+    await expect(levelCard.getByRole('button', { name: 'Start: Bewertung 2 von 3' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(controlSheetCard(page).getByRole('button', { name: 'Übungshang 1/18', exact: true })).toBeVisible();
+    await expect(page.locator('.fb-exam-row', { hasText: 'Theorie bestanden am' })).toContainText('15.10.2026');
+  });
+
+  await test.step('archived (in the database): appointments no longer shown to the student', async () => {
+    psql(`update data.student set "isArchived" = true where user_id = ${studentUser(STUDENT1.email)}`);
+    await open(page, '/students');
+    await expect(detailName(page)).toHaveText(name(STUDENT2)); // the first active student now
+    await page.getByRole('tab', { name: /Archiviert/ }).click();
+    await expect(detailName(page)).toHaveText(name(STUDENT1));
+    const appointments = page.getByRole('switch', { name: 'Termine weiterhin ersichtlich?' });
+    await expect(appointments).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('switch', { name: 'Tandem' })).toBeDisabled();
+    const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/appointment-access$/.test(r.url()));
+    await appointments.click();
+    expect((await saved).ok()).toBe(true);
+    await expect(appointments).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(student).toBe('true|false');
+    await page.mouse.move(0, 0);
+    await shot('5-archived-appointments');
+  });
+
   expect(consoleErrors).toEqual([]);
 });
 

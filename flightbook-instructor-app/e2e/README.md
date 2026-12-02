@@ -19,7 +19,10 @@ behave the same?" after a change or upgrade, and pinning down reported bugs.
     comment on hover), the "alone" toggle, printing the flightbook (the PDF
     tab is screenshotted), archiving and what an archived student still
     allows, switching students; the same without validation, switched off in
-    the configuration.
+    the configuration; the rest of a student's page: sorting the list, rating
+    the level and an exercise, the theory exam date (date picker), editing
+    and deleting a note, the tandem switch (a tandem student only has tandem
+    flights) and an archived student's appointment switch.
   - `appointment.spec.ts`: appointment types with defaults (set up in the
     configuration) taken over by a new appointment with max participants,
     students and guests; students subscribing through the student API (with
@@ -36,6 +39,20 @@ behave the same?" after a change or upgrade, and pinning down reported bugs.
     and passenger confirmations; the pilot's page with the confirmations and
     the flights with the additional fields, paying a flight out with the
     amount and rejecting one with a comment (shown on hover).
+  - `configuration.spec.ts`: the settings (comments on subscription, the
+    start page and where `/` leads, the Google calendar with Google's answers
+    given in the browser), the team (pages of four, inviting, removing after
+    cancelling once, who can't be removed), appointment types (add, rename,
+    colour, archive), tandem fields (edit, disable, reorder by drag), and
+    switching schools as the co-instructor (cards, menu, students page).
+  - `export.spec.ts`: the instructor's training days as PDF (and a filter
+    that finds nothing); a tandem pilot's and all pilots' flights and
+    passenger confirmations as Excel files, read back cell by cell, for the
+    current month and for a range typed in.
+  - `account.spec.ts`: the login page (French and back, a wrong password), a
+    pilot without a school (the "no school" page), registering a school,
+    logging in to it, changing the password, logging out, "password
+    forgotten".
 
 Screens are captured in Chrome at 1440×900, German (`de-CH`).
 
@@ -112,7 +129,9 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   a school with school and
   tandem module and flight validation on, 17 students (the first three with
   a glider, places and flights, some validated), a tandem pilot and a pilot
-  with a login but no role at the school, all inserted as SQL.
+  with a login but no role at the school, all inserted as SQL. The second
+  team member also owns a second school (no tandem module, its own student
+  and appointment type), for switching schools.
   Appointments are created by each spec and removed afterwards, relative to
   the database's "today".
 - **Baselines:** `compare.sh` records them from `tests/routes.spec.ts` and
@@ -137,8 +156,9 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   Chrome follows macOS's scrollbar setting, and with "automatic" a mouse
   connecting or disconnecting changes their width (and that of the gutter
   `scrollbar-gutter: stable` keeps), which shifts every scrolling table.
-  `student.spec.ts` fixes the browser clock (22.10.2026), because the app
-  fills in today's date itself (new note, printout).
+  `student.spec.ts` and `export.spec.ts` fix the browser clock (22.10.2026),
+  because the app fills in today's date itself (new note, printout, the
+  export's month).
   `appointment.spec.ts` can't: the API decides what is upcoming or past and
   whether a deadline has passed by the real date. Its appointments are dated
   relative to today, so it runs on any day, but its screenshots show those
@@ -146,7 +166,8 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   records it in the same run). Recording writes the day to
   `__screenshots__/<project>/appointment.recorded-on`; on any other day the
   spec stops before its first step and says how to re-record.
-  `tandem-pilot.spec.ts` only uses fixed dates in the past.
+  `tandem-pilot.spec.ts`, `configuration.spec.ts` and `account.spec.ts` show
+  no dates that depend on the day.
 - **Mobile app requests** (a student subscribing to an appointment, a tandem
   pilot logging a flight or a passenger confirmation) use a legacy JWT for
   that user, signed in the spec with the same `JWT_SECRET` (`tokenFor` in

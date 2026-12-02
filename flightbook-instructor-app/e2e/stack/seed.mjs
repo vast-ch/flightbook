@@ -1,5 +1,5 @@
 // Creates an instructor, a school (instructor = admin team member, plus a
-// second team member), its
+// second team member, who also owns a second school), its
 // students (the first three with flights), a tandem pilot and a pilot with a
 // login (also registered in the fake Keycloak) directly in Postgres, and mints
 // a legacy JWT for the instructor
@@ -38,7 +38,8 @@ const schoolId = psql(`
   values (${q(SEED.school.name)}, 'Seestrasse 1', '6376', 'Emmetten', '+41410000000', 'school@local.test', 'de', ${q(JSON.stringify(schoolConfig))})
   returning id`);
 psql(`insert into data.team_member (admin, user_id, school_id) values (true, ${instructorId}, ${schoolId})`);
-psql(`insert into data.team_member (admin, user_id, school_id) values (false, ${newUser(SEED.coInstructor)}, ${schoolId})`);
+const coInstructorId = newUser(SEED.coInstructor);
+psql(`insert into data.team_member (admin, user_id, school_id) values (false, ${coInstructorId}, ${schoolId})`);
 // Not a student, so specs that subscribe "every student" leave it out.
 psql(`insert into data.tandem_pilot (user_id, school_id) values (${newUser(SEED.tandemPilot)}, ${schoolId})`);
 const studentUserIds = [];
@@ -47,6 +48,18 @@ for (const s of SEED.students) {
   studentUserIds.push(userId);
   psql(`insert into data.student (user_id, school_id) values (${userId}, ${schoolId})`);
 }
+
+// The co-instructor's own school, after the first one (the app selects a
+// user's first school).
+const second = SEED.secondSchool;
+const secondSchoolId = psql(`
+  insert into data.school (name, address1, plz, city, phone, email, language, config)
+  values (${q(second.name)}, 'Bergstrasse 2', '6390', 'Engelberg', '+41410000001', 'second@local.test', 'de',
+          ${q(JSON.stringify({ schoolModule: { active: true, validateFlights: false } }))})
+  returning id`);
+psql(`insert into data.team_member (admin, user_id, school_id) values (true, ${coInstructorId}, ${secondSchoolId})`);
+psql(`insert into data.appointment_type (name, school_id, color) values (${q(second.appointmentType)}, ${secondSchoolId}, '#2e7d32')`);
+psql(`insert into data.student (user_id, school_id) values (${newUser(second.student)}, ${secondSchoolId})`);
 
 // Flights of the first students: own glider and places. Created a month ago,
 // so they are older than any archiving a test does (archived students only

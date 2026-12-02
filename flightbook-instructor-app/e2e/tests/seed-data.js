@@ -16,6 +16,15 @@ export const SEED = {
   // A second team member (not admin): the appointment use case filters by instructor.
   coInstructor: { email: 'co.instructor@local.test', firstname: 'Corinne', lastname: 'Coach' },
   school: { name: 'Test Flight School' },
+  // Owned by the co-instructor, who is also a team member of the first school:
+  // the configuration use case switches between the two as the co-instructor,
+  // so the instructor (every other spec) keeps a single school. No tandem
+  // module, no flight validation, its own appointment type and student.
+  secondSchool: {
+    name: 'Second Flight School',
+    appointmentType: 'Windenschlepp',
+    student: { email: 'second.student@local.test', firstname: 'Sandra', lastname: 'Second' },
+  },
   // Tandem module is on so the tandem-pilots screen is reachable.
   tandemPilot: { email: 'tandem@local.test', firstname: 'Tina', lastname: 'Tandem' },
   // Has a Flightbook account (and a password, in the fake Keycloak) but no role
