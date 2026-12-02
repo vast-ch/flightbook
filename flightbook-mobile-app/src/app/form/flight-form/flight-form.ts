@@ -1,10 +1,10 @@
-import { Component, EventEmitter, Input, OnInit, Output, OnChanges, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, OnChanges, SimpleChanges } from '@angular/core';
 import { AlertController, IonInput, IonTextarea, IonModal, IonContent, IonDatetime, IonToggle, IonIcon, IonSelectOption, IonSelect } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward } from 'ionicons/icons';
 import { FlightValidationState } from 'src/app/flight/shared/flight-validation-state';
 import { TandemSchoolPaymentState } from 'src/app/flight/shared/tandem-school-payment-state';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import moment from 'moment';
 import { NgForm, FormsModule } from '@angular/forms';
 import { Place } from 'src/app/place/shared/place.model';
@@ -27,7 +27,7 @@ import { School, CustomFieldDefinition } from 'src/app/school/shared/school.mode
         AutocompleteComponent,
         IgcMapComponent,
         DatePipe,
-        TranslateModule,
+        TranslatePipe,
         IonInput,
         IonTextarea,
         IonModal,
@@ -37,7 +37,8 @@ import { School, CustomFieldDefinition } from 'src/app/school/shared/school.mode
         IonIcon,
         IonSelect,
         IonSelectOption
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FlightFormComponent implements OnInit, OnChanges {
 
@@ -79,7 +80,7 @@ export class FlightFormComponent implements OnInit, OnChanges {
         private alertController: AlertController,
         private translate: TranslateService
     ) {
-        this.language = this.translate.currentLang;
+        this.language = this.translate.getCurrentLang();
         addIcons({ chevronForward });
     }
 

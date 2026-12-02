@@ -4,13 +4,12 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { FlightFilterComponent } from 'src/app/form/flight-filter/flight-filter.component';
 import { FilterChipsComponent } from 'src/app/form/flight-filter/filter-chips.component';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { LogbookExportService } from 'src/app/shared/services/logbook-export.service';
 import { Flight } from '../shared/flight.model';
 import { FlightStatistic } from '../shared/flightStatistic.model';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { FlagsModule } from 'nxt-flags';
 import { addIcons } from "ionicons";
 import {
     add,
@@ -33,9 +32,8 @@ import { toHoursMinutes } from 'src/app/shared/util/format';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         AvatarButtonComponent,
-        FlagsModule,
         DatePipe,
-        TranslateModule,
+        TranslatePipe,
         IonContent,
         IonIcon,
         IonItem,

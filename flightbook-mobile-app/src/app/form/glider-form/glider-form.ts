@@ -1,6 +1,6 @@
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, Output, EventEmitter, OnInit, inject } from '@angular/core';
 import { AlertController, IonItem, IonInput, IonToggle, IonTextarea, IonModal, IonContent, IonDatetime, IonList, IonItemSliding, IonItemOptions, IonItemOption, IonIcon, ModalController } from '@ionic/angular';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Glider, GliderCheck } from 'src/app/glider/shared/glider.model';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -12,7 +12,8 @@ import { CheckComponent } from './check/check.component';
     selector: 'glider-form',
     templateUrl: 'glider-form.html',
     styleUrls: ['glider-form.scss'],
-    imports: [FormsModule, DatePipe, TranslateModule, IonItem, IonInput, IonToggle, IonTextarea, IonModal, IonContent, IonDatetime, IonList, IonItemSliding, IonItemOptions, IonItemOption, IonIcon]
+    imports: [FormsModule, DatePipe, TranslatePipe, IonItem, IonInput, IonToggle, IonTextarea, IonModal, IonContent, IonDatetime, IonList, IonItemSliding, IonItemOptions, IonItemOption, IonIcon],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GliderFormComponent implements OnInit {
     @Input()
@@ -21,13 +22,14 @@ export class GliderFormComponent implements OnInit {
     saveGlider = new EventEmitter<Glider>();
     language: string;
     displayArchived = false;
+    private cdr = inject(ChangeDetectorRef);
 
     constructor(
         private alertController: AlertController,
         private translate: TranslateService,
         private modalController: ModalController
     ) {
-        this.language = this.translate.currentLang;
+        this.language = this.translate.getCurrentLang();
         // chevron-forward is used by the check rows in this template; without
         // registering it here the icon only resolves if some earlier page
         // happened to register it, so a deep link to the form renders a gap.
@@ -103,6 +105,9 @@ export class GliderFormComponent implements OnInit {
         }
 
         this.glider.checks.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        // Written after onWillDismiss, outside any Angular event: the check list
+        // would not show the new or edited check until the next tap.
+        this.cdr.markForCheck();
         await modal.dismiss();
     }
 }

@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, ViewChild } from '@angular/core';
 import Feature from 'ol/Feature';
 import IGC from 'ol/format/IGC';
 import Map from 'ol/Map';
@@ -14,7 +14,7 @@ import WebGLTileLayer from 'ol/layer/WebGLTile';
 import IGCParser from 'igc-parser';
 import { ConfigurationService } from '../../services/configuration.service';
 import { firstValueFrom } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { IonRange, IonButton, IonIcon } from "@ionic/angular";
 import { addIcons } from 'ionicons';
 import { play, pause } from 'ionicons/icons';
@@ -50,11 +50,12 @@ const LANDING_COLOR = '#e0483a';
     templateUrl: './igc-map.component.html',
     styleUrls: ['./igc-map.component.scss'],
     imports: [
-        TranslateModule,
+        TranslatePipe,
         IonRange,
         IonButton,
         IonIcon
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IgcMapComponent implements AfterViewInit, OnDestroy {
 
@@ -144,7 +145,6 @@ export class IgcMapComponent implements AfterViewInit, OnDestroy {
 
     constructor(
         private configurationService: ConfigurationService,
-        private zone: NgZone,
         private cdr: ChangeDetectorRef
     ) {
         this.vectorSource.on('addfeature', this.onAddfeature);
@@ -278,11 +278,9 @@ export class IgcMapComponent implements AfterViewInit, OnDestroy {
         this.playStartedAt = performance.now();
         this.lastSyncAt = 0;
         this.playing = true;
-        // Outside Angular: a 60fps loop would otherwise run change detection on
-        // every frame for the whole replay. Bindings are synced on a throttle.
-        this.zone.runOutsideAngular(() => {
-            this.animationHandle = requestAnimationFrame(this.tick);
-        });
+        // The loop schedules no change detection of its own (zoneless): the
+        // marker moves every frame, the bindings are synced on a throttle.
+        this.animationHandle = requestAnimationFrame(this.tick);
     }
 
     private stop() {
@@ -319,7 +317,7 @@ export class IgcMapComponent implements AfterViewInit, OnDestroy {
     };
 
     private syncBindings() {
-        this.zone.run(() => this.cdr.detectChanges());
+        this.cdr.detectChanges();
     }
 
     /**
@@ -516,6 +514,9 @@ export class IgcMapComponent implements AfterViewInit, OnDestroy {
                 }),
             }),
         });
+        // mapReady flips here, after the awaited configuration request: the play
+        // button and slider are bound to it and would otherwise stay disabled.
+        this.cdr.markForCheck();
     }
 
     /**

@@ -1,8 +1,8 @@
-import { Component, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { LoadingController, AlertController, IonContent, IonFooter, IonButton, IonIcon } from '@ionic/angular';
 import HttpStatusCode from '../../shared/util/HttpStatusCode';
 import { Place } from 'src/app/place/shared/place.model';
@@ -19,18 +19,20 @@ import { PlaceFormComponent } from '../../form/place-form/place-form';
     styleUrls: ['./place-edit.page.scss'],
     imports: [
         PlaceFormComponent,
-        TranslateModule,
+        TranslatePipe,
         IonContent,
         IonFooter,
         IonButton,
         IonIcon
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlaceEditPage implements OnDestroy {
     unsubscribe$ = new Subject<void>();
     private readonly placeId: number;
     place: Place;
-    deleteDisabled: boolean;
+    /** Enabled once the flight count comes back as 0 - an HTTP answer. */
+    deleteDisabled = signal(true);
 
     constructor(
         private activeRoute: ActivatedRoute,
@@ -41,7 +43,6 @@ export class PlaceEditPage implements OnDestroy {
         private loadingCtrl: LoadingController,
         private alertController: AlertController
     ) {
-        this.deleteDisabled = true;
         this.placeId = +this.activeRoute.snapshot.paramMap.get('id');
         this.place = this.placeStore.places().find(place => place.id === this.placeId);
         this.place = structuredClone(this.place);
@@ -50,7 +51,7 @@ export class PlaceEditPage implements OnDestroy {
         }
         this.flightStore.nbFlightsByPlaceId(this.placeId).pipe(takeUntil(this.unsubscribe$)).subscribe((resp: any) => {
             if (resp.nbFlights == 0) {
-                this.deleteDisabled = false;
+                this.deleteDisabled.set(false);
             }
         });
         addIcons({ 'chevron-back': chevronBack });

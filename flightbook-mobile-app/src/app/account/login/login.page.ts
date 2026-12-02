@@ -1,5 +1,5 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { TranslateService, TranslateModule } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { NavController, AlertController, LoadingController, IonContent, IonInput, IonButton, IonIcon } from '@ionic/angular';
 import { UpperCasePipe } from '@angular/common';
 import { addIcons } from 'ionicons';
@@ -22,13 +22,14 @@ import { ActivatedRoute, Router } from '@angular/router';
     styleUrls: ['./login.page.scss'],
     imports: [
         FormsModule,
-        TranslateModule,
+        TranslatePipe,
         UpperCasePipe,
         IonContent,
         IonInput,
         IonButton,
         IonIcon
-    ]
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPage implements OnInit, OnDestroy {
     unsubscribe$ = new Subject<void>();
