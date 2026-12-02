@@ -20,6 +20,14 @@ behave the same?" after a change or upgrade, and pinning down reported bugs.
     tab is screenshotted), archiving and what an archived student still
     allows, switching students; the same without validation, switched off in
     the configuration.
+  - `appointment.spec.ts`: appointment types with defaults (set up in the
+    configuration) taken over by a new appointment with max participants,
+    students and guests; students subscribing through the student API (with
+    comments, more than there are places), the registrations with waiting
+    list, someone leaving and the first one waiting moving up, confirming,
+    printing the registration list, the state and instructor filters, the
+    calendar (dates, type colours, dropping a type on a day); an appointment
+    without types (waiting list, edit, print); deleting an appointment.
 
 Screens are captured in Chrome at 1440×900, German (`de-CH`).
 
@@ -92,7 +100,8 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   request is answered in the browser with "not paid" (what the API answers
   for such a pilot), because the API would ask Stripe for it.
 - **Seed data** lives in `tests/seed-data.js`, shared by the seeder and the
-  assertions: an instructor (admin of the school), a school with school and
+  assertions: an instructor (admin of the school) and a second team member,
+  a school with school and
   tandem module and flight validation on, 17 students (the first three with
   a glider, places and flights, some validated), a tandem pilot and a pilot
   with a login but no role at the school, all inserted as SQL.
@@ -118,6 +127,16 @@ the next run without video removes them again. Needs Playwright's ffmpeg once:
   `screenshot.css` hides focus indicators while capturing.
   `student.spec.ts` fixes the browser clock (22.10.2026), because the app
   fills in today's date itself (new note, printout).
+  `appointment.spec.ts` can't: the API decides what is upcoming or past and
+  whether a deadline has passed by the real date. Its appointments are dated
+  relative to today, so it runs on any day, but its screenshots show those
+  dates: a baseline only matches on the day it was recorded (`compare.sh`
+  records it in the same run). Recording writes the day to
+  `__screenshots__/<project>/appointment.recorded-on`; on any other day the
+  spec stops before its first step and says how to re-record.
+- **Student requests** (subscribing to an appointment as the mobile app does)
+  use a legacy JWT for that student, signed in the spec with the same
+  `JWT_SECRET` (`tokenFor` in `tests/fixtures.ts`).
 - **Baselines** (`__screenshots__/`) are not committed: they depend on the
   machine's Chrome and fonts, and `compare.sh` regenerates them from the base
   ref every time.

@@ -1,4 +1,5 @@
-// Creates an instructor, a school (instructor = admin team member), its
+// Creates an instructor, a school (instructor = admin team member, plus a
+// second team member), its
 // students (the first three with flights), a tandem pilot and a pilot with a
 // login (also registered in the fake Keycloak) directly in Postgres, and mints
 // a legacy JWT for the instructor
@@ -8,10 +9,9 @@ import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { KEYCLOAK_URL, PG_CONTAINER, SEED } from '../tests/seed-data.js';
+import { JWT_SECRET, KEYCLOAK_URL, PG_CONTAINER, SEED } from '../tests/seed-data.js';
 
 const AUTH_DIR = fileURLToPath(new URL('../.auth/', import.meta.url));
-const SECRET = 'local-e2e-secret'; // must match JWT_SECRET in api.env
 
 const psql = (sql) =>
   execFileSync('docker', ['exec', PG_CONTAINER, 'psql', '-U', 'fb', '-d', 'flightbook_test', '-tAqc', sql], { encoding: 'utf8' }).trim();
@@ -20,7 +20,7 @@ const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const sign = (payload) => {
   const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(payload)}`;
-  return `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
+  return `${body}.${createHmac('sha256', JWT_SECRET).update(body).digest('base64url')}`;
 };
 
 const newUser = (u) =>
@@ -38,6 +38,7 @@ const schoolId = psql(`
   values (${q(SEED.school.name)}, 'Seestrasse 1', '6376', 'Emmetten', '+41410000000', 'school@local.test', 'de', ${q(JSON.stringify(schoolConfig))})
   returning id`);
 psql(`insert into data.team_member (admin, user_id, school_id) values (true, ${instructorId}, ${schoolId})`);
+psql(`insert into data.team_member (admin, user_id, school_id) values (false, ${newUser(SEED.coInstructor)}, ${schoolId})`);
 // Not a student, so specs that subscribe "every student" leave it out.
 psql(`insert into data.tandem_pilot (user_id, school_id) values (${newUser(SEED.tandemPilot)}, ${schoolId})`);
 const studentUserIds = [];

@@ -13,7 +13,7 @@
 // the app fills in itself (a new note, the printout) stay the same.
 // Run with E2E_VIDEO=1 (npm run use-cases:video) to watch each scenario.
 import type { Locator, Page } from '@playwright/test';
-import { expect, expectScreen, expectSnackbar, open, psql, schoolId, test } from '../fixtures';
+import { expect, expectPdf, expectScreen, expectSnackbar, open, psql, schoolId, test } from '../fixtures';
 import { SEED } from '../seed-data.js';
 
 const [STUDENT1, STUDENT2, STUDENT3] = SEED.students;
@@ -145,7 +145,7 @@ test('add a student: the e-mail form sends an invitation', async ({ page, consol
   expect(consoleErrors).toEqual([]);
 });
 
-test('student with flight validation: control sheet, note, validate, reject, alone, print, archive', async ({ page, context, consoleErrors }) => {
+test('student with flight validation: control sheet, note, validate, reject, alone, print, archive', async ({ page, consoleErrors }) => {
   test.setTimeout(120_000);
   const [first, second, third] = flightsOf(0).map((f) => f.description);
   const shot = (n: string) => expectScreen(page, `student--validation--${n}`);
@@ -212,14 +212,7 @@ test('student with flight validation: control sheet, note, validate, reject, alo
   });
 
   await test.step('print the flightbook (validated flights only)', async () => {
-    const pdfTab = context.waitForEvent('page');
-    await page.getByRole('button', { name: 'Flugbuch drucken' }).click();
-    const pdf = await pdfTab;
-    await expect.poll(() => pdf.url()).toMatch(/^blob:/);
-    await pdf.waitForLoadState();
-    // The viewer's title bar shows the random blob id: compare the page area only.
-    await expectScreen(pdf, 'student--validation--08-print', { clip: { x: 300, y: 56, width: 1140, height: 844 } });
-    await pdf.close();
+    await expectPdf(page, page.getByRole('button', { name: 'Flugbuch drucken' }), 'student--validation--08-print');
   });
 
   await test.step('archive the student', async () => {

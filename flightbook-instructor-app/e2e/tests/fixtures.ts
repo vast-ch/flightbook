@@ -1,8 +1,8 @@
-import { test as base, expect, type Page, type PageAssertionsToHaveScreenshotOptions, type Route } from '@playwright/test';
+import { test as base, expect, type Locator, type Page, type PageAssertionsToHaveScreenshotOptions, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import fs from 'node:fs';
-import { PG_CONTAINER } from './seed-data.js';
+import { JWT_SECRET, PG_CONTAINER } from './seed-data.js';
 
 const AUTH = new URL('../.auth/', import.meta.url);
 const BLANK_PNG = Buffer.from(
@@ -45,6 +45,19 @@ export const schoolId = (): number => Number(fs.readFileSync(new URL('school.txt
 /** Runs SQL against the e2e Postgres (test setup, assertions, cleanup). */
 export const psql = (sql: string): string =>
   execFileSync('docker', ['exec', PG_CONTAINER, 'psql', '-U', 'fb', '-d', 'flightbook_test', '-tAqc', sql], { encoding: 'utf8' }).trim();
+
+/**
+ * A legacy JWT for any seeded user, e.g. a student calling the student API
+ * (`Authorization: Bearer …`). Signed like seed.mjs signs the instructor's.
+ */
+export function tokenFor(email: string): string {
+  const id = Number(psql(`select id from data.app_user where email = '${email}'`));
+  if (!id) throw new Error(`no user ${email}`);
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, email, iat: now, exp: now + 3600 })}`;
+  return `${body}.${createHmac('sha256', JWT_SECRET).update(body).digest('base64url')}`;
+}
 
 /** True for the student-list request the appointments page fires on load. */
 export const isStudentsRequest = (url: URL) => /\/instructor\/schools\/\d+\/students$/.test(url.pathname);
@@ -115,6 +128,26 @@ export async function expectScreen(page: Page, name: string, options: PageAssert
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.png`, options);
   if (process.env.E2E_VIDEO) await page.waitForTimeout(1200);
+}
+
+/**
+ * Clicks `trigger`, which opens a generated PDF (pdfmake) in a new tab, and
+ * compares it with `<name>.png`. Chrome's viewer title bar shows the random
+ * blob id, so only the page area is compared.
+ */
+export async function expectPdf(page: Page, trigger: Locator, name: string) {
+  const pdfTab = page.context().waitForEvent('page');
+  await trigger.click();
+  const pdf = await pdfTab;
+  await expect.poll(() => pdf.url()).toMatch(/^blob:/);
+  await pdf.waitForLoadState();
+  const clip = { x: 300, y: 56, width: 1140, height: 844 };
+  // The viewer shows an empty grey area until the page is drawn, and that is
+  // "stable" too: wait for content (an empty area compresses to ~5 KB of PNG,
+  // a drawn page is well above 20 KB).
+  await expect.poll(async () => (await pdf.screenshot({ clip })).length, { message: 'PDF page drawn', timeout: 15_000 }).toBeGreaterThan(20_000);
+  await expectScreen(pdf, name, { clip });
+  await pdf.close();
 }
 
 /** The "saved" snackbar shows `text`, then goes away (before the next screenshot). */

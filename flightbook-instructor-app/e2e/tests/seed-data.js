@@ -6,10 +6,15 @@ export const API_PORT = Number(process.env.E2E_API_PORT ?? 8283);
 export const API_URL = `http://localhost:${API_PORT}`;
 export const KEYCLOAK_URL = `http://localhost:${Number(process.env.E2E_KEYCLOAK_PORT ?? 8284)}`;
 export const PG_CONTAINER = 'fb-e2e-instructor-pg';
+// The API's JWT_SECRET (stack/api.env): legacy tokens signed with it are
+// accepted. seed.mjs mints the instructor's, the specs a student's.
+export const JWT_SECRET = 'local-e2e-secret';
 
 export const SEED = {
   // The token holder: admin team member of the school.
   instructor: { email: 'instructor@local.test', firstname: 'Ivo', lastname: 'Instructor' },
+  // A second team member (not admin): the appointment use case filters by instructor.
+  coInstructor: { email: 'co.instructor@local.test', firstname: 'Corinne', lastname: 'Coach' },
   school: { name: 'Test Flight School' },
   // Tandem module is on so the tandem-pilots screen is reachable.
   tandemPilot: { email: 'tandem@local.test', firstname: 'Tina', lastname: 'Tandem' },
