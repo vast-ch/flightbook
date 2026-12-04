@@ -1,5 +1,6 @@
 ---
 import Image from '~/components/common/Image.astro';
+import FlightbookPromoVideo from '~/components/widgets/FlightbookPromoVideo.astro';
 import studentImg from '~/assets/images/flightbook/instructor/student.png';
 import subscriptionImg from '~/assets/images/flightbook/instructor/subscription.png';
 import appointmentImg from '~/assets/images/flightbook/instructor/appointment.png';
@@ -18,10 +19,11 @@ interface Props {
   title: string;
   features: Feature[];
   cta: string;
+  video: { playLabel: string; buttonText: string; title: string };
   lang?: 'de' | 'fr';
 }
 
-const { title, features, cta, lang = 'de' } = Astro.props;
+const { title, features, cta, video, lang = 'de' } = Astro.props;
 
 // Slider images for feature 2 (Einfache Teilnahmeverwaltung)
 const sliderImages = [
@@ -50,6 +52,15 @@ const studentSliderImages = studentSliderImagesByLang[lang];
       <h2 class="text-4xl md:text-5xl font-bold leading-tighter tracking-tighter mb-4 font-heading">
         {title}
       </h2>
+    </div>
+
+    <div class="mb-16 md:mb-20">
+      <FlightbookPromoVideo
+        lang={lang}
+        playLabel={video.playLabel}
+        buttonText={video.buttonText}
+        videoTitle={video.title}
+      />
     </div>
 
     <div class="space-y-16">
@@ -81,7 +92,9 @@ const studentSliderImages = studentSliderImagesByLang[lang];
         </div>
         <div class="md:order-1 flex justify-center items-center">
           <div class="max-w-md w-full">
-            <div class="schools-slideshow-container relative rounded-lg overflow-hidden shadow-lg bg-gray-100 dark:bg-gray-800">
+            <div
+              class="schools-slideshow-container relative rounded-lg overflow-hidden shadow-lg bg-gray-100 dark:bg-gray-800"
+            >
               {
                 sliderImages.map((img, index) => (
                   <div class:list={['schools-slide', index === 0 && 'active']}>
@@ -100,7 +113,11 @@ const studentSliderImages = studentSliderImagesByLang[lang];
               <button class="schools-next" aria-label="Next slide">&#10095;</button>
             </div>
             <div class="schools-dots-container text-center mt-4">
-              {sliderImages.map((_, index) => <span class:list={['schools-dot', index === 0 && 'active']} data-slide={index}></span>)}
+              {
+                sliderImages.map((_, index) => (
+                  <span class:list={['schools-dot', index === 0 && 'active']} data-slide={index} />
+                ))
+              }
             </div>
           </div>
         </div>
@@ -114,7 +131,9 @@ const studentSliderImages = studentSliderImagesByLang[lang];
         </div>
         <div class="flex justify-center">
           <div class="max-w-[250px] w-full">
-            <div class="student-slideshow-container relative rounded-lg overflow-hidden shadow-lg bg-gray-100 dark:bg-gray-800">
+            <div
+              class="student-slideshow-container relative rounded-lg overflow-hidden shadow-lg bg-gray-100 dark:bg-gray-800"
+            >
               {
                 studentSliderImages.map((img, index) => (
                   <div class:list={['student-slide', index === 0 && 'active']}>
@@ -133,7 +152,11 @@ const studentSliderImages = studentSliderImagesByLang[lang];
               <button class="student-next" aria-label="Next slide">&#10095;</button>
             </div>
             <div class="student-dots-container text-center mt-4">
-              {studentSliderImages.map((_, index) => <span class:list={['student-dot', index === 0 && 'active']} data-slide={index}></span>)}
+              {
+                studentSliderImages.map((_, index) => (
+                  <span class:list={['student-dot', index === 0 && 'active']} data-slide={index} />
+                ))
+              }
             </div>
           </div>
         </div>

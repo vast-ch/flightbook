@@ -94,7 +94,12 @@
         "description": "Vos élèves bénéficieront également si vous passez à Flightbook Pro : Ils utilisent l'application pour suivre leurs vols et manœuvres, sites de décollage et d'atterrissage. Même le carnet de vol FSVL pour l'examen peut être généré directement depuis l'application. De plus, ils sont toujours informés de quand a lieu le prochain cours et qui vient. Ils peuvent utiliser Flightbook Basic pour seulement 12 francs par an (même après la formation) pour suivre leurs progrès en tant que pilotes."
       }
     ],
-    "cta": "Créer une école de vol"
+    "cta": "Créer une école de vol",
+    "video": {
+      "playLabel": "Lire la vidéo de présentation",
+      "buttonText": "Voir la vidéo",
+      "title": "Flightbook pour les écoles de vol – vidéo de présentation"
+    }
   },
   "footer": {
     "brand": "Flightbook",

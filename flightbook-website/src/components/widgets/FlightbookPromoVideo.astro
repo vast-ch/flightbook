@@ -1,0 +1,112 @@
+---
+import { getImage } from 'astro:assets';
+import poster16x9DE from '~/assets/images/flightbook/video/poster-16x9-DE.jpg';
+import poster4x5DE from '~/assets/images/flightbook/video/poster-4x5-DE.jpg';
+import poster16x9FR from '~/assets/images/flightbook/video/poster-16x9-FR.jpg';
+import poster4x5FR from '~/assets/images/flightbook/video/poster-4x5-FR.jpg';
+
+interface Props {
+  lang?: 'de' | 'fr';
+  playLabel: string;
+  buttonText: string;
+  videoTitle: string;
+}
+
+const { lang = 'de', playLabel, buttonText, videoTitle } = Astro.props;
+
+const DURATION = '0:49';
+
+// Hosted on DigitalOcean Spaces (CDN) with a one-year cache.
+// To replace a video, upload it under a new name (e.g. *_v2.mp4) and update the URL here.
+const VIDEO_BASE = 'https://flightbook-video.ams3.cdn.digitaloceanspaces.com/promo-video';
+
+const sources = {
+  de: {
+    desktop: `${VIDEO_BASE}/flightbook_promo_DE.mp4`,
+    mobile: `${VIDEO_BASE}/flightbook_promo_4x5_DE.mp4`,
+    posterDesktop: poster16x9DE,
+    posterMobile: poster4x5DE,
+  },
+  fr: {
+    desktop: `${VIDEO_BASE}/flightbook_promo_FR.mp4`,
+    mobile: `${VIDEO_BASE}/flightbook_promo_4x5_FR.mp4`,
+    posterDesktop: poster16x9FR,
+    posterMobile: poster4x5FR,
+  },
+}[lang];
+
+// Must match the md breakpoint used for the aspect ratio below.
+const MOBILE_QUERY = '(max-width: 767px)';
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+const [posterDesktop, posterMobile] = await Promise.all([
+  getImage({ src: sources.posterDesktop, width: 1280, format: 'webp' }),
+  getImage({ src: sources.posterMobile, width: 720, format: 'webp' }),
+]);
+---
+
+<div
+  class="promo-video relative mx-auto w-full max-w-md md:max-w-4xl aspect-[4/5] md:aspect-video rounded-lg overflow-hidden shadow-lg bg-gray-100 dark:bg-gray-800"
+>
+  <video class="absolute inset-0 w-full h-full object-contain" controls playsinline preload="none" title={videoTitle}>
+    <!-- Desktop source first: browsers that ignore `media` fall back to the 16:9 version. -->
+    <source src={sources.desktop} type="video/mp4" media={DESKTOP_QUERY} />
+    <source src={sources.mobile} type="video/mp4" />
+  </video>
+
+  <button
+    type="button"
+    class="promo-video-play group absolute inset-0 w-full h-full cursor-pointer"
+    aria-label={playLabel}
+  >
+    <picture>
+      <source srcset={posterMobile.src} media={MOBILE_QUERY} type="image/webp" />
+      <img
+        src={posterDesktop.src}
+        alt=""
+        class="w-full h-full object-cover"
+        loading="lazy"
+        decoding="async"
+        width={posterDesktop.attributes.width}
+        height={posterDesktop.attributes.height}
+      />
+    </picture>
+    <!-- Sits in the empty lower part of the poster so it doesn't cover the text. -->
+    <span
+      class="absolute left-1/2 bottom-[10%] -translate-x-1/2 inline-flex items-center gap-3 whitespace-nowrap rounded-full bg-primary py-3 pl-3 pr-6 text-white font-semibold shadow-xl transition-transform group-hover:scale-105 group-focus-visible:scale-105"
+      aria-hidden="true"
+    >
+      <span class="flex items-center justify-center w-10 h-10 rounded-full bg-white/20">
+        <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z"></path>
+        </svg>
+      </span>
+      {buttonText}
+      <span class="font-normal opacity-80">{DURATION}</span>
+    </span>
+  </button>
+</div>
+
+<script>
+  // The overlay shows a responsive poster (a <video poster> can't switch per breakpoint).
+  // Clicking it hides the overlay and starts playback with sound — allowed because it is a user gesture.
+  function initPromoVideo() {
+    document.querySelectorAll<HTMLElement>('.promo-video').forEach((wrapper) => {
+      const video = wrapper.querySelector('video');
+      const playButton = wrapper.querySelector<HTMLButtonElement>('.promo-video-play');
+      if (!video || !playButton || playButton.dataset.bound) return;
+      playButton.dataset.bound = 'true';
+
+      playButton.addEventListener('click', () => {
+        playButton.hidden = true;
+        video.play().catch(() => {
+          // Playback refused (e.g. network error): the native controls stay available.
+        });
+        video.focus();
+      });
+    });
+  }
+
+  // Fires on the initial load and after every ClientRouter navigation
+  document.addEventListener('astro:page-load', initPromoVideo);
+</script>
