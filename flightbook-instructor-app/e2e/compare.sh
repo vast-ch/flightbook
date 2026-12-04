@@ -3,6 +3,7 @@
 #
 #   ./compare.sh            # baseline from main
 #   ./compare.sh 62cc47a    # baseline from any commit/branch
+#   ./compare.sh --dev      # working tree as a development build (any ref)
 #
 # 1. builds the base ref in a temporary git worktree and records screenshot
 #    baselines from it (playwright --update-snapshots),
@@ -16,8 +17,17 @@
 # test — so it runs against the working tree only. A use case for a feature
 # the base ref doesn't have yet fails there too: leave it out of
 # BASELINE_SPECS for that comparison.
+#
+# --dev builds the working tree in development mode. Its console errors fail
+# the tests (the specs assert none), so it catches what only dev mode reports:
+# ExpressionChangedAfterItHasBeenChecked (NG0100), above all — with zoneless
+# change detection that is the sign of a value changed without notifying
+# Angular, which the production build just shows stale. The baselines still come
+# from a production build of the base ref: both builds render the same.
 set -euo pipefail
 
+DEV=0
+if [ "${1:-}" = "--dev" ]; then DEV=1; shift; fi
 BASE_REF="${1:-main}"
 BASELINE_SPECS="${BASELINE_SPECS:-tests/routes.spec.ts tests/use-case}"
 E2E="$(cd "$(dirname "$0")" && pwd)"
@@ -26,6 +36,7 @@ REPO="$(git -C "$APP" rev-parse --show-toplevel)"
 OUT="$E2E/out"
 WORKTREE="$OUT/base-worktree"
 BASE_WWW="$OUT/base-www"
+DEV_WWW="$OUT/dev-www"
 # Production build: its API URL is a placeholder that serve.mjs fills with the
 # e2e API's URL, so the suite never touches a dev API on :8282.
 BUILD=(npx ng build)
@@ -43,8 +54,16 @@ rm -rf "$BASE_WWW"
 cp -R "$WORKTREE/flightbook-instructor-app/dist/flightbook-instructor-app/browser" "$BASE_WWW"
 git -C "$REPO" worktree remove --force "$WORKTREE"
 
-echo "▶ building working tree"
-(cd "$APP" && "${BUILD[@]}" >/dev/null)
+if [ "$DEV" = 1 ]; then
+  echo "▶ building working tree (development)"
+  # Its API URL is the dev default, which serve.mjs replaces like the placeholder.
+  (cd "$APP" && npx ng build -c development --output-path "$DEV_WWW" >/dev/null)
+  TEST_WWW="$DEV_WWW/browser"
+else
+  echo "▶ building working tree"
+  (cd "$APP" && "${BUILD[@]}" >/dev/null)
+  TEST_WWW="$APP/dist/flightbook-instructor-app/browser"
+fi
 
 cd "$E2E"
 echo "▶ recording baselines from '$BASE_REF'"
@@ -57,4 +76,4 @@ E2E_WWW="$BASE_WWW" npx playwright test $BASELINE_SPECS --update-snapshots --rep
 
 echo "▶ testing working tree against '$BASE_REF'"
 ./stack/up.sh >/dev/null
-npx playwright test
+E2E_WWW="$TEST_WWW" npx playwright test

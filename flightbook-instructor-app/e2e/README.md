@@ -75,7 +75,17 @@ npm install
 # baselines from the base, runs the suite against the working tree.
 ./compare.sh            # or: ./compare.sh <ref>
 npm run report          # HTML report with expected / actual / diff images
+
+# The same with the working tree as a development build: Angular's dev-only
+# checks throw, and the console errors fail the tests.
+./compare.sh --dev      # or: ./compare.sh --dev <ref>
 ```
+
+Run `--dev` too after a change to change detection. With zoneless change
+detection, a value changed without notifying Angular (an object a dialog or a
+callback edits in place) only shows as a stale screen in the production build,
+which a later reload often repaints before a test looks. The development build
+reports it as `ExpressionChangedAfterItHasBeenCheckedError` (NG0100).
 
 Or step by step:
 
@@ -88,6 +98,8 @@ npm run stack:down
 ```
 
 `E2E_WWW=<dir>` serves a different build (e.g. one made from another branch).
+`npm run build:app:dev` makes a development build in `out/dev-www`: test it with
+`E2E_WWW=out/dev-www/browser npm test`.
 
 ### Video
 
