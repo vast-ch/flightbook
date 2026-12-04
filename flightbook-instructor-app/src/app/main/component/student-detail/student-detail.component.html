@@ -110,7 +110,7 @@
         }
       </div>
       <div class="fb-table-scroll">
-        <table #table mat-table [dataSource]="flights" [multiTemplateDataRows]="true">
+        <table #table mat-table [dataSource]="flights()" [multiTemplateDataRows]="true">
           <!-- Validation actions column (leftmost, per mockup) -->
           @if (school?.configuration?.schoolModule?.validateFlights) {
             <ng-container matColumnDef="validationButton">
@@ -233,7 +233,7 @@
           [ngClass]="{'not-validated-row': school?.configuration?.schoolModule?.validateFlights && !student.isArchived && !isFlightValidated(row)}"></tr>
           <tr mat-row *matRowDef="let row; columns: ['rejectRow']; when: isRejectRow"></tr>
         </table>
-        @if (flightsLoading && flights.length === 0) {
+        @if (flightsLoading() && flights().length === 0) {
           <div class="fb-skeleton-rows" aria-busy="true">
             <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
             @for (row of skeletonFlightRows; track row) {
@@ -246,14 +246,14 @@
               </div>
             }
           </div>
-        } @else if (flights.length === 0) {
+        } @else if (flights().length === 0) {
           <div class="fb-empty-state">
             <mat-icon>list_alt</mat-icon>
             <span>{{ 'student.flight.noData' | translate }}</span>
           </div>
         }
       </div>
-      <mat-paginator #paginator [length]="flightPagerEntity.totalItems" [pageSize]="flightPagerEntity.itemsPerPage"
+      <mat-paginator #paginator [length]="flightPagerEntity().totalItems" [pageSize]="flightPagerEntity().itemsPerPage"
         [pageSizeOptions]="[20, 50]" (page)="handleFlightPage($event)">
       </mat-paginator>
     </mat-card>
@@ -263,7 +263,7 @@
         <h2 class="fb-card__title">{{ 'emergencyContact.title'| translate }}</h2>
         <span class="fb-card__header-note"><mat-icon>lock</mat-icon>{{ 'emergencyContact.providedByStudent' | translate }}</span>
       </div>
-      @if (emergencyLoading) {
+      @if (emergencyLoading()) {
         <div class="fb-emergency-grid" aria-busy="true">
           <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
           @for (label of ['emergencyContact.firstname', 'emergencyContact.lastname', 'emergencyContact.phone', 'emergencyContact.additionalInformation']; track label) {
@@ -273,7 +273,7 @@
             </div>
           }
         </div>
-      } @else if (emergencyContact) {
+      } @else if (emergencyContact(); as emergencyContact) {
         <div class="fb-emergency-grid">
           <div class="fb-emergency-item">
             <span class="fb-emergency-item__label">{{ 'emergencyContact.firstname' | translate }}</span>

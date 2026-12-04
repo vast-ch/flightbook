@@ -28,20 +28,20 @@
     <div class="fb-stats-strip">
       <div class="fb-stat-tile">
         <div class="fb-stat-tile__value">
-          @if (flightsLoading && flightsPagerEntity.totalItems === undefined) {
+          @if (flightsLoading() && flightsPagerEntity().totalItems === undefined) {
             <span class="fb-skeleton fb-skeleton--value" style="width: 48px" aria-hidden="true"></span>
           } @else {
-            {{ flightsPagerEntity.totalItems ?? '–' }}
+            {{ flightsPagerEntity().totalItems ?? '–' }}
           }
         </div>
         <div class="fb-stat-tile__label">{{ 'student.amountofflights'| translate }}</div>
       </div>
       <div class="fb-stat-tile">
         <div class="fb-stat-tile__value">
-          @if (passengersLoading && passengerConfirmationsPagerEntity.totalItems === undefined) {
+          @if (passengersLoading() && passengerConfirmationsPagerEntity().totalItems === undefined) {
             <span class="fb-skeleton fb-skeleton--value" style="width: 48px" aria-hidden="true"></span>
           } @else {
-            {{ passengerConfirmationsPagerEntity.totalItems ?? '–' }}
+            {{ passengerConfirmationsPagerEntity().totalItems ?? '–' }}
           }
         </div>
         <div class="fb-stat-tile__label">{{ 'tandemPilot.passengers'| translate }}</div>
@@ -53,7 +53,7 @@
         <h2 class="fb-card__title">{{ 'tandemPilot.passengerConfirmations'| translate }}</h2>
       </div>
       <div class="fb-table-scroll fb-table-scroll--passengers">
-        <table mat-table [dataSource]="passengerConfirmations">
+        <table mat-table [dataSource]="passengerConfirmations()">
           <!-- Date Column -->
           <ng-container matColumnDef="date">
             <th mat-header-cell *matHeaderCellDef>{{ 'passengerConfirmation.date'| translate }}</th>
@@ -101,7 +101,7 @@
           <tr mat-header-row *matHeaderRowDef="displayedPassengerColumns"></tr>
           <tr mat-row *matRowDef="let row; columns: displayedPassengerColumns;"></tr>
         </table>
-        @if (passengersLoading && passengerConfirmations.length === 0) {
+        @if (passengersLoading() && passengerConfirmations().length === 0) {
           <div aria-busy="true">
             <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
             @for (row of skeletonRows; track row) {
@@ -113,14 +113,14 @@
               </div>
             }
           </div>
-        } @else if (passengerConfirmations.length === 0) {
+        } @else if (passengerConfirmations().length === 0) {
           <div class="fb-empty-state">
             <mat-icon>list_alt</mat-icon>
             <span>{{ 'passengerConfirmation.noData' | translate }}</span>
           </div>
         }
       </div>
-      <mat-paginator #passengerConfirmationsPaginator [length]="passengerConfirmationsPagerEntity.totalItems" [pageSize]="passengerConfirmationsPagerEntity.itemsPerPage"
+      <mat-paginator #passengerConfirmationsPaginator [length]="passengerConfirmationsPagerEntity().totalItems" [pageSize]="passengerConfirmationsPagerEntity().itemsPerPage"
         [pageSizeOptions]="[5, 10, 20, 50]" (page)="handlePassengerConfirmationPage($event)">
       </mat-paginator>
     </mat-card>
@@ -130,7 +130,7 @@
         <h2 class="fb-card__title">{{ 'student.flights'| translate }}</h2>
       </div>
       <div class="fb-table-scroll">
-        <table mat-table [dataSource]="flights">
+        <table mat-table [dataSource]="flights()">
           <!-- Payment Buttons Column (leftmost, per mockup) -->
           <ng-container matColumnDef="paymentButtons">
             <th class="validation-actions" mat-header-cell *matHeaderCellDef></th>
@@ -240,7 +240,7 @@
           <tr mat-header-row *matHeaderRowDef="displayedFlightColumns"></tr>
           <tr mat-row *matRowDef="let row; columns: displayedFlightColumns;" [class.fb-row--pending]="!row.tandemSchoolData?.paymentState"></tr>
         </table>
-        @if (flightsLoading && flights.length === 0) {
+        @if (flightsLoading() && flights().length === 0) {
           <div aria-busy="true">
             <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
             @for (row of skeletonRows; track row) {
@@ -252,14 +252,14 @@
               </div>
             }
           </div>
-        } @else if (flights.length === 0) {
+        } @else if (flights().length === 0) {
           <div class="fb-empty-state">
             <mat-icon>list_alt</mat-icon>
             <span>{{ 'student.flight.noData' | translate }}</span>
           </div>
         }
       </div>
-      <mat-paginator #flightsPaginator [length]="flightsPagerEntity.totalItems" [pageSize]="flightsPagerEntity.itemsPerPage"
+      <mat-paginator #flightsPaginator [length]="flightsPagerEntity().totalItems" [pageSize]="flightsPagerEntity().itemsPerPage"
         [pageSizeOptions]="[5, 10, 20, 50]" (page)="handleFlightsPage($event)">
       </mat-paginator>
     </mat-card>

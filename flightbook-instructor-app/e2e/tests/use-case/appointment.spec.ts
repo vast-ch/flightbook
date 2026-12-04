@@ -159,29 +159,58 @@ async function choose(page: Page, select: Locator, option: string) {
 }
 
 async function addStudents(page: Page, students: { firstname: string; lastname: string }[]) {
+  const rows = dialog(page).getByRole('combobox', { name: 'Schüler*in' });
   for (const s of students) {
+    // Zoneless: the new row renders on the next frame, not before click() returns.
+    const count = await rows.count();
     await dialog(page).getByRole('button', { name: 'Schüler*in anmelden', exact: true }).click();
-    await choose(page, dialog(page).getByRole('combobox', { name: 'Schüler*in' }).last(), name(s));
+    await expect(rows).toHaveCount(count + 1);
+    await choose(page, rows.last(), name(s));
   }
 }
 
 async function addGuests(page: Page, guests: { firstname: string; lastname: string }[]) {
+  const firstnames = dialog(page).locator('input[formcontrolname="firstname"]');
   for (const g of guests) {
+    // Zoneless: the new row renders on the next frame, not before click() returns.
+    const count = await firstnames.count();
     await dialog(page).getByRole('button', { name: 'Gastschüler*in anmelden', exact: true }).click();
-    await dialog(page).locator('input[formcontrolname="firstname"]').last().fill(g.firstname);
+    await expect(firstnames).toHaveCount(count + 1);
+    await firstnames.last().fill(g.firstname);
     await dialog(page).locator('input[formcontrolname="lastname"]').last().fill(g.lastname);
   }
 }
 
 /**
- * Saves the appointment dialog and waits for the list to reload. The row shows
- * the edited values at once (the dialog writes them into the row's object),
- * but registrations and waiting list come with the reload only.
+ * Saves the appointment dialog and waits for the list to reload. An edited row
+ * shows the edited values as soon as the dialog closes, but registrations and
+ * waiting list come with the reload only.
+ *
+ * `whileSaving` runs once the dialog has closed, with the save request held
+ * back: what it sees comes from the dialog, not from the reloaded list.
  */
-async function save(page: Page, method: 'POST' | 'PUT') {
-  const saved = page.waitForResponse((r) => r.request().method() === method && /\/instructor\/schools\/\d+\/appointments(\/\d+)?$/.test(r.url()));
+async function save(page: Page, method: 'POST' | 'PUT', whileSaving?: () => Promise<void>) {
+  const SAVE = /\/instructor\/schools\/\d+\/appointments(\/\d+)?$/;
+  let release = () => {};
+  if (whileSaving) {
+    const held = new Promise<void>((r) => (release = r));
+    await page.route(SAVE, async (route) => {
+      if (route.request().method() === method) await held;
+      await route.fallback();
+    });
+  }
+  const saved = page.waitForResponse((r) => r.request().method() === method && SAVE.test(r.url()));
   const reloaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/instructor\/schools\/\d+\/appointments\?/.test(r.url()));
   await dialog(page).getByRole('button', { name: 'Speichern' }).click();
+  if (whileSaving) {
+    await expect(dialog(page)).toBeHidden();
+    try {
+      await whileSaving();
+    } finally {
+      release();
+      await page.unroute(SAVE);
+    }
+  }
   expect((await saved).status()).toBe(method === 'POST' ? 201 : 200);
   await expect(dialog(page)).toBeHidden();
   expect((await reloaded).status()).toBe(200);
@@ -569,8 +598,9 @@ test('appointment without types: waiting list, edit, print', async ({ page, requ
     await expect(dialog(page).locator('input[formcontrolname="meetingPoint"]')).toHaveValue(MEETING);
     await dialog(page).locator('input[formcontrolname="maxPeople"]').fill('3');
     await shot('3-edit');
-    await save(page, 'PUT');
     const r = row(page, MEETING);
+    // The new maximum shows at once; who has a place changes with the reload.
+    await save(page, 'PUT', () => expect(cell(r, 'countSubscription')).toHaveText(/^2\s*\/3$/));
     await expect(cell(r, 'countSubscription')).toHaveText(/^3\s*\/3$/);
     await expect(cell(r, 'countWaitinglist')).toHaveText('-');
     expect(dbAppointment(id)).toEqual({ state: 'ANNOUNCED', maxPeople: 3, subscriptions: 3, guests: 0 });

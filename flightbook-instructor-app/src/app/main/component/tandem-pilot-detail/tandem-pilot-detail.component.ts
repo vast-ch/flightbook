@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, Signal, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, Signal, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -60,15 +60,15 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
   @Output() backButtonClick = new EventEmitter();
   @Output() removeUserButtonClick = new EventEmitter();
 
-  flights: Flight[] = [];
-  flightsPagerEntity: PagerEntity<Flight[]> = new PagerEntity<Flight[]>();
+  flights = signal<Flight[]>([]);
+  flightsPagerEntity = signal(new PagerEntity<Flight[]>());
 
-  passengerConfirmations: PassengerConfirmation[] = [];
-  passengerConfirmationsPagerEntity: PagerEntity<PassengerConfirmation[]> = new PagerEntity<PassengerConfirmation[]>();
+  passengerConfirmations = signal<PassengerConfirmation[]>([]);
+  passengerConfirmationsPagerEntity = signal(new PagerEntity<PassengerConfirmation[]>());
   unsubscribe$ = new Subject<void>();
 
-  flightsLoading = false;
-  passengersLoading = false;
+  flightsLoading = signal(false);
+  passengersLoading = signal(false);
   /** Placeholder rows for the table skeletons and the whole-pane skeleton. */
   readonly skeletonRows = [0, 1, 2, 3, 4];
   // Held per table so a newer load can cancel an older one: rapid pilot clicks must
@@ -118,12 +118,14 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
    *  pager entity: the paginator binds to it, and would otherwise fall back to 5 until the
    *  response arrives. */
   private reloadTables(flightsLimit?: number, passengersLimit?: number) {
-    this.flights = [];
-    this.flightsPagerEntity = new PagerEntity<Flight[]>();
-    this.flightsPagerEntity.itemsPerPage = flightsLimit;
-    this.passengerConfirmations = [];
-    this.passengerConfirmationsPagerEntity = new PagerEntity<PassengerConfirmation[]>();
-    this.passengerConfirmationsPagerEntity.itemsPerPage = passengersLimit;
+    this.flights.set([]);
+    const flightsPagerEntity = new PagerEntity<Flight[]>();
+    flightsPagerEntity.itemsPerPage = flightsLimit;
+    this.flightsPagerEntity.set(flightsPagerEntity);
+    this.passengerConfirmations.set([]);
+    const passengerConfirmationsPagerEntity = new PagerEntity<PassengerConfirmation[]>();
+    passengerConfirmationsPagerEntity.itemsPerPage = passengersLimit;
+    this.passengerConfirmationsPagerEntity.set(passengerConfirmationsPagerEntity);
 
     this.loadFlights(undefined, flightsLimit);
     if (this.tandemPilot?.id) {
@@ -140,13 +142,13 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
 
     // Unsubscribing runs the previous request's finalize, so the flag is set after it.
     this.flightsSubscription?.unsubscribe();
-    this.flightsLoading = true;
+    this.flightsLoading.set(true);
 
     this.flightsSubscription = this.schoolService.getTandemPilotFlightsBySchoolIdAndTandemPilotId({ limit, offset }, this.school!.id!, this.tandemPilot.id)
-      .pipe(takeUntil(this.unsubscribe$), finalize(() => this.flightsLoading = false))
+      .pipe(takeUntil(this.unsubscribe$), finalize(() => this.flightsLoading.set(false)))
       .subscribe((pagerEntity) => {
-        this.flightsPagerEntity = pagerEntity;
-        this.flights = pagerEntity.entity || [];
+        this.flightsPagerEntity.set(pagerEntity);
+        this.flights.set(pagerEntity.entity || []);
       });
   }
 
@@ -156,13 +158,13 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
     }
 
     this.passengersSubscription?.unsubscribe();
-    this.passengersLoading = true;
+    this.passengersLoading.set(true);
 
     this.passengersSubscription = this.schoolService.getPassengerConfirmationsBySchoolIdAndTandemPilotId({ limit, offset }, this.school!.id!, tandemPilotId)
-      .pipe(takeUntil(this.unsubscribe$), finalize(() => this.passengersLoading = false))
+      .pipe(takeUntil(this.unsubscribe$), finalize(() => this.passengersLoading.set(false)))
       .subscribe((pagerEntity) => {
-        this.passengerConfirmationsPagerEntity = pagerEntity;
-        this.passengerConfirmations = pagerEntity.entity || [];
+        this.passengerConfirmationsPagerEntity.set(pagerEntity);
+        this.passengerConfirmations.set(pagerEntity.entity || []);
       });
   }
 
@@ -170,7 +172,7 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
     let offset = event.pageIndex * event.pageSize;
     if (this.tandemPilot?.id) {
       // The table shows the skeleton rows until the new page arrives.
-      this.passengerConfirmations = [];
+      this.passengerConfirmations.set([]);
       this.loadPassengerConfirmations(this.tandemPilot?.id, offset, event.pageSize);
     }
   }
@@ -178,7 +180,7 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
   handleFlightsPage(event: any) {
     let offset = event.pageIndex * event.pageSize;
     if (this.tandemPilot?.id) {
-      this.flights = [];
+      this.flights.set([]);
       this.loadFlights(offset, event.pageSize);
     }
   }
@@ -255,16 +257,22 @@ export class TandemPilotDetailComponent implements OnChanges, OnDestroy {
 
     dialogRef.afterClosed().pipe(takeUntil(this.unsubscribe$)).subscribe(result => {
       if (result && this.school?.id && this.tandemPilot?.id) {
-        flight.tandemSchoolData = {
-          paymentState: paymentState,
-          paymentAmount: result.amount == undefined ? null : result.amount,
-          paymentComment: result.comment == '' ? null : result.comment
+        const updated: Flight = {
+          ...flight,
+          tandemSchoolData: {
+            paymentState: paymentState,
+            paymentAmount: result.amount == undefined ? null : result.amount,
+            paymentComment: result.comment == '' ? null : result.comment
+          }
         };
+        // A new flight in a new list: this runs from afterClosed, where only a
+        // signal change re-renders the row.
+        this.flights.update(flights => flights.map(f => f === flight ? updated : f));
 
         this.schoolService.validateTandemPilotFlightSchoolIdAndStudentId(
           this.school.id,
           this.tandemPilot,
-          flight
+          updated
         ).pipe(takeUntil(this.unsubscribe$))
           .subscribe(() => {
             this.loadFlights();

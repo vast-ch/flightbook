@@ -1,4 +1,4 @@
-import { AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ThemePalette } from '@angular/material/core';
@@ -28,8 +28,8 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
   states = Object.keys(State);
   private appointment: Appointment;
   /** Students that can be added. Empty until the page's student list has loaded. */
-  students: Student[] = [];
-  studentsLoaded = false;
+  students = signal<Student[]>([]);
+  studentsLoaded = signal(false);
   appointmentTypes: AppointmentType[];
   selectedStudents = new Set<string>();
   /** Users of the subscriptions the appointment already has, by email. Existing
@@ -63,7 +63,9 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
     private translate: TranslateService,
     destroyRef: DestroyRef
   ) {
-    this.appointment = data.appointment;
+    // A copy: the page's row object must not change behind its back. The page
+    // puts the saved copy into its list itself, which is what re-renders the row.
+    this.appointment = structuredClone(data.appointment);
     this.appointmentTypes = data.appointmentTypes;
 
     this.waitingCount = this.appointment.subscriptions.filter((subscription: Subscription) => subscription.waitingList).length;
@@ -74,8 +76,8 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
     this.notifyCount = this.isUpcoming ? this.appointment.subscriptions.length : 0;
 
     (data.students$ as Observable<Student[] | null>).pipe(takeUntilDestroyed(destroyRef)).subscribe((students: Student[] | null) => {
-      this.students = students ?? [];
-      this.studentsLoaded = students !== null;
+      this.students.set(students ?? []);
+      this.studentsLoaded.set(students !== null);
     });
 
     const subscriptionFbArray = this.fb.array([]);
@@ -304,7 +306,7 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
   }
 
   findUserByEmail(email: string) {
-    return this.students.find((student: Student) => {
+    return this.students().find((student: Student) => {
       return student.user?.email == email;
     })?.user
   }
@@ -314,7 +316,7 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
   }
 
   addSubscription() {
-    if (!this.studentsLoaded) {
+    if (!this.studentsLoaded()) {
       return;
     }
     const subscriptionForm = this.fb.group({

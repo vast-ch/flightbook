@@ -51,7 +51,10 @@ test.afterEach(cleanUp);
 const input = (page: Page, name: string) => page.locator(`input[formcontrolname="${name}"]`);
 const loginError = (page: Page) => page.locator('.fb-login__error');
 const dialog = (page: Page) => page.locator('mat-dialog-container');
-const snackbar = (page: Page) => page.locator('.mat-mdc-snack-bar-container');
+// A wrong old password opens two snackbars at once (the interceptor's 403, then the dialog's own),
+// the second replacing the first. Zoneless, the replaced one stays in the DOM, marked mat-exit,
+// until the next render a few ms later: never seen, so not part of what the user is shown.
+const snackbar = (page: Page) => page.locator('.mat-mdc-snack-bar-container:not([mat-exit])');
 
 async function logIn(page: Page, password: string, button = 'Anmelden') {
   await input(page, 'email').fill(PILOT.email);

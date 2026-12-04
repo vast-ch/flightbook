@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -17,7 +17,7 @@ export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
   @Output() saved = new EventEmitter<boolean>();
   @Output() back = new EventEmitter<void>();
 
-  registerInvalid = false;
+  registerInvalid = signal(false);
   form: UntypedFormGroup;
   unsubscribe$ = new Subject<void>();
 
@@ -57,7 +57,7 @@ export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
   }
 
   onSubmit() {
-    this.registerInvalid = false;
+    this.registerInvalid.set(false);
     if (this.form?.valid && this.school) {
       this.school.name = this.form.get('name')?.value;
       this.school.address1 = this.form.get('address1')?.value;
@@ -78,7 +78,7 @@ export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
         },
         error: async (error: any) => {
           if (error.status === 409) {
-            this.registerInvalid = true;
+            this.registerInvalid.set(true);
           }
           this.saved.emit(false);
         }

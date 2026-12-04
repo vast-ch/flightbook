@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -18,7 +18,7 @@ import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 export class TandemConfigComponent implements OnInit, OnDestroy {
 
   school?: School;
-  customFields: CustomFieldDefinition[] = [];
+  customFields = signal<CustomFieldDefinition[]>([]);
   displayedColumns: string[] = ['drag', 'label', 'type', 'disabled', 'edit'];
 
   unsubscribe$ = new Subject<void>();
@@ -48,9 +48,9 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
 
   loadCustomFields() {
     if (this.school?.configuration?.tandemModule?.flightConfig?.customFields) {
-      this.customFields = [...this.school.configuration.tandemModule.flightConfig.customFields];
+      this.customFields.set([...this.school.configuration.tandemModule.flightConfig.customFields]);
     } else {
-      this.customFields = [];
+      this.customFields.set([]);
     }
   }
 
@@ -89,14 +89,15 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
   }
 
   addCustomField(field: CustomFieldDefinition) {
-    this.customFields.push(field);
+    // A new array: it runs from afterClosed, where only a signal change re-renders the table.
+    this.customFields.update(fields => [...fields, field]);
     this.saveConfiguration();
   }
 
   async updateCustomField(updatedField: CustomFieldDefinition) {
-    const index = this.customFields.findIndex(f => f.key === updatedField.key);
+    const index = this.customFields().findIndex(f => f.key === updatedField.key);
     if (index >= 0) {
-      this.customFields[index] = updatedField;
+      this.customFields.update(fields => fields.map((f, i) => i === index ? updatedField : f));
       await this.saveConfiguration();
     }
   }
@@ -122,7 +123,7 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
     }
 
     // Update custom fields
-    this.school.configuration.tandemModule.flightConfig.customFields = [...this.customFields];
+    this.school.configuration.tandemModule.flightConfig.customFields = [...this.customFields()];
 
     try {
       await firstValueFrom(
@@ -143,7 +144,7 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
       return;
     }
 
-    moveItemInArray(this.customFields, event.previousIndex, event.currentIndex);
+    moveItemInArray(this.customFields(), event.previousIndex, event.currentIndex);
     this.saveConfiguration();
   }
 }

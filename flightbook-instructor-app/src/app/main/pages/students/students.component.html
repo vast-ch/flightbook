@@ -11,14 +11,14 @@
       <button type="button" role="tab" id="fb-student-tab-active" #tabButton class="fb-tab" [class.fb-tab--active]="selectedTabIndex === 0"
         [attr.aria-selected]="selectedTabIndex === 0" [attr.tabindex]="selectedTabIndex === 0 ? 0 : -1" aria-controls="fb-student-list-panel" (click)="tabChange(0)">
         {{ 'student.actif'| translate }}
-        @if (!(loading && selectedTabIndex === 0)) {
+        @if (!(loading() && selectedTabIndex === 0)) {
           <span class="fb-tab-count">{{ activeCount }}</span>
         }
       </button>
       <button type="button" role="tab" id="fb-student-tab-archived" #tabButton class="fb-tab" [class.fb-tab--active]="selectedTabIndex === 1"
         [attr.aria-selected]="selectedTabIndex === 1" [attr.tabindex]="selectedTabIndex === 1 ? 0 : -1" aria-controls="fb-student-list-panel" (click)="tabChange(1)">
         {{ 'student.archived'| translate }}
-        @if (!(loading && selectedTabIndex === 1)) {
+        @if (!(loading() && selectedTabIndex === 1)) {
           <span class="fb-tab-count">{{ archivedCount }}</span>
         }
       </button>
@@ -40,7 +40,7 @@
           <mat-option value="nbFlightsDesc">
             {{ 'student.sort.nbFlightsDesc' | translate }}
           </mat-option>
-          @if(school?.configuration?.schoolModule?.validateFlights){
+          @if(school()?.configuration?.schoolModule?.validateFlights){
             <mat-option value="countNotValidatedFlights">
               {{ 'student.sort.countNotValidatedFlights' | translate }}
             </mat-option>
@@ -50,8 +50,8 @@
     </div>
 
     <div class="fb-student-list" id="fb-student-list-panel" role="tabpanel"
-      [attr.aria-labelledby]="selectedTabIndex === 0 ? 'fb-student-tab-active' : 'fb-student-tab-archived'" [attr.aria-busy]="loading">
-      @if (loading) {
+      [attr.aria-labelledby]="selectedTabIndex === 0 ? 'fb-student-tab-active' : 'fb-student-tab-archived'" [attr.aria-busy]="loading()">
+      @if (loading()) {
         <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
         @for (width of skeletonRows; track $index) {
           <div class="fb-student-row fb-student-row--skeleton" aria-hidden="true">
@@ -65,11 +65,11 @@
         }
       } @else {
         @for (student of displayedStudents; track student.id) {
-          <button type="button" class="fb-student-row" [class.fb-student-row--selected]="selectedStudent?.id === student.id" (click)="studentDetail(student)">
+          <button type="button" class="fb-student-row" [class.fb-student-row--selected]="selectedStudent()?.id === student.id" (click)="studentDetail(student)">
             <div class="fb-student-row__main">
               <span class="fb-avatar">{{ initials(student) }}</span>
               <span class="fb-student-row__name">{{ student.user?.firstname }} {{ student.user?.lastname }}</span>
-              @if (school?.configuration?.schoolModule?.validateFlights && !student.isArchived && student.countNotValidatedFlights && student.countNotValidatedFlights > 0) {
+              @if (school()?.configuration?.schoolModule?.validateFlights && !student.isArchived && student.countNotValidatedFlights && student.countNotValidatedFlights > 0) {
                 <span class="fb-pill-danger">{{ 'student.toCheck' | translate: {n: student.countNotValidatedFlights} }}</span>
               }
               <mat-icon class="fb-student-row__type" aria-hidden="true">{{ student.isTandem ? 'people' : 'person' }}</mat-icon>
@@ -91,7 +91,7 @@
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <fb-student-detail [student]="selectedStudent" [school]="school" [loading]="loading && !selectedStudent" (backButtonClick)=backButton()
+    <fb-student-detail [student]="selectedStudent()" [school]="school()" [loading]="loading() && !selectedStudent()" (backButtonClick)=backButton()
     (removeUserButtonClick)=syncStudentList(false) (validateFlightsButtonClick)=updateFlightsBadge($event)></fb-student-detail>
   </mat-sidenav-content>
 </mat-sidenav-container>

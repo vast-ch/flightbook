@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -18,10 +18,10 @@ type StepKey = 'account' | 'payment' | 'accept' | 'done';
 })
 export class EnrollmentComponent implements OnDestroy {
   unsubscribe$ = new Subject<void>();
-  enrollment: Enrollment | undefined;
-  loading = true;
-  init = false;
-  step = 0;
+  enrollment = signal<Enrollment | undefined>(undefined);
+  loading = signal(true);
+  init = signal(false);
+  step = signal(0);
 
   readonly EnrollmentType = EnrollmentType;
   readonly languages = ['fr', 'de'];
@@ -37,16 +37,16 @@ export class EnrollmentComponent implements OnDestroy {
     this.token = this.route.snapshot.paramMap.get('token');
 
     if (!this.token) {
-      this.loading = false;
-      this.init = true;
+      this.loading.set(false);
+      this.init.set(true);
       return;
     }
 
     this.enrollmentService.getEnrollmentByToken(this.token).pipe(takeUntil(this.unsubscribe$)).subscribe({
       next: (resp: Enrollment) => {
-        this.loading = false;
-        this.init = true;
-        this.enrollment = resp || undefined;
+        this.loading.set(false);
+        this.init.set(true);
+        this.enrollment.set(resp || undefined);
         // Back from Stripe: the user is still logged in.
         const paymentStatus = this.route.snapshot.paramMap.get('payment');
         if (paymentStatus == "success") {
@@ -57,16 +57,16 @@ export class EnrollmentComponent implements OnDestroy {
       },
       // Unknown or expired token: show the invalid-invitation card instead of an endless spinner.
       error: () => {
-        this.loading = false;
-        this.init = true;
-        this.enrollment = undefined;
+        this.loading.set(false);
+        this.init.set(true);
+        this.enrollment.set(undefined);
       }
     });
   }
 
   get steps(): { key: StepKey, label: string }[] {
     const steps: { key: StepKey, label: string }[] = [
-      { key: 'account', label: this.enrollment?.isUser ? 'login.title' : 'account.register' }
+      { key: 'account', label: this.enrollment()?.isUser ? 'login.title' : 'account.register' }
     ];
     if (this.hasPayment) {
       steps.push({ key: 'payment', label: 'enrollment.payment' });
@@ -76,19 +76,20 @@ export class EnrollmentComponent implements OnDestroy {
   }
 
   get currentStep(): StepKey {
-    return this.steps[this.step]?.key ?? 'account';
+    return this.steps[this.step()]?.key ?? 'account';
   }
 
   get hasPayment(): boolean {
-    return this.enrollment?.type === EnrollmentType.STUDENT || this.enrollment?.type === EnrollmentType.TANDEM_PILOT;
+    const type = this.enrollment()?.type;
+    return type === EnrollmentType.STUDENT || type === EnrollmentType.TANDEM_PILOT;
   }
 
   get trialEnabled(): boolean {
-    return this.enrollment?.school?.configuration?.schoolModule?.trialEnabled === true;
+    return this.enrollment()?.school?.configuration?.schoolModule?.trialEnabled === true;
   }
 
   get roleIcon(): string {
-    switch (this.enrollment?.type) {
+    switch (this.enrollment()?.type) {
       case EnrollmentType.TEAM_MEMBER: return 'groups';
       case EnrollmentType.TANDEM_PILOT: return 'paragliding';
       default: return 'school';
@@ -96,7 +97,7 @@ export class EnrollmentComponent implements OnDestroy {
   }
 
   get roleKey(): string {
-    switch (this.enrollment?.type) {
+    switch (this.enrollment()?.type) {
       case EnrollmentType.TEAM_MEMBER: return 'enrollment.role.team';
       case EnrollmentType.TANDEM_PILOT: return 'enrollment.role.tandem';
       default: return 'enrollment.role.student';
@@ -104,7 +105,7 @@ export class EnrollmentComponent implements OnDestroy {
   }
 
   get isTeam(): boolean {
-    return this.enrollment?.type === EnrollmentType.TEAM_MEMBER;
+    return this.enrollment()?.type === EnrollmentType.TEAM_MEMBER;
   }
 
   get appUrl(): string {
@@ -116,13 +117,13 @@ export class EnrollmentComponent implements OnDestroy {
   }
 
   isDone(index: number): boolean {
-    return index < this.step;
+    return index < this.step();
   }
 
   goTo(key: StepKey) {
     const index = this.steps.findIndex(s => s.key === key);
     if (index !== -1) {
-      this.step = index;
+      this.step.set(index);
     }
   }
 
@@ -141,18 +142,19 @@ export class EnrollmentComponent implements OnDestroy {
     if (!loggedIn) {
       return;
     }
-    this.loading = true;
+    this.loading.set(true);
     try {
       const status = await firstValueFrom(this.accountService.getPaymentStatus());
-      if (!status.active && this.enrollment?.school?.id && this.enrollment?.token) {
-        const freeAccount = await firstValueFrom(this.enrollmentService.hasFreeEnrollment(this.enrollment.school.id, this.enrollment.token));
+      const enrollment = this.enrollment();
+      if (!status.active && enrollment?.school?.id && enrollment?.token) {
+        const freeAccount = await firstValueFrom(this.enrollmentService.hasFreeEnrollment(enrollment.school.id, enrollment.token));
         if (freeAccount) {
           status.active = true;
         }
       }
       this.goTo(this.hasPayment && !status?.active ? 'payment' : 'accept');
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 
@@ -174,12 +176,12 @@ export class EnrollmentComponent implements OnDestroy {
     if (!this.token) {
       return;
     }
-    this.loading = true;
+    this.loading.set(true);
     try {
       const session = await firstValueFrom(this.accountService.getStripeSession(this.token));
       window.open(session.url, '_self');
     } catch {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 }

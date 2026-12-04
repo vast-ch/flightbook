@@ -4,7 +4,7 @@
     <button type="button" class="fb-text-action" (click)="openCustomFieldForm()">{{ 'tandemConfig.addField' | translate }}</button>
   </div>
   <div class="fb-table-scroll fb-table-scroll--fields">
-    <table mat-table [dataSource]="customFields" cdkDropList (cdkDropListDropped)="drop($event)">
+    <table mat-table [dataSource]="customFields()" cdkDropList (cdkDropListDropped)="drop($event)">
 
       <!-- Drag Column -->
       <ng-container matColumnDef="drag">
@@ -51,7 +51,7 @@
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns;" cdkDrag [cdkDragData]="row" cdkDragPreviewContainer="parent"></tr>
     </table>
-    @if (customFields.length === 0) {
+    @if (customFields().length === 0) {
       <div class="fb-empty-state">
         <mat-icon>list_alt</mat-icon>
         <span>{{ 'tandemConfig.noData' | translate }}</span>

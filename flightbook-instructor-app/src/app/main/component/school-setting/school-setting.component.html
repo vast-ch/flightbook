@@ -10,7 +10,7 @@
   <div class="fb-option-row">
     <span class="fb-option-row__label">{{ 'setting.types.validateFlights' | translate }}</span>
     <div class="fb-option-row__value">
-      @if (school) {
+      @if (school(); as school) {
         <mat-slide-toggle [hideIcon]="true" [aria-label]="'setting.types.validateFlights' | translate"
           [checked]="school.configuration?.schoolModule?.validateFlights || false" (change)="changeValidateFlights($event)"></mat-slide-toggle>
       } @else {
@@ -22,7 +22,7 @@
   <div class="fb-option-row">
     <span class="fb-option-row__label">{{ 'setting.types.commentsOnSubscription' | translate }}</span>
     <div class="fb-option-row__value">
-      @if (school) {
+      @if (school(); as school) {
         <mat-slide-toggle [hideIcon]="true" [aria-label]="'setting.types.commentsOnSubscription' | translate"
           [checked]="school.configuration?.schoolModule?.commentsOnSubscription || false" (change)="changeCommentsOnSubscription($event)"></mat-slide-toggle>
       } @else {
@@ -31,11 +31,11 @@
     </div>
   </div>
 
-  @if (!school || startPageOptions.length > 1) {
+  @if (!school() || startPageOptions.length > 1) {
     <div class="fb-option-row">
       <span class="fb-option-row__label">{{ 'setting.types.startPage' | translate }}</span>
       <div class="fb-option-row__value">
-        @if (school) {
+        @if (school()) {
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fb-calendar__field">
             <mat-select [aria-label]="'setting.types.startPage' | translate" [value]="selectedStartPage" (selectionChange)="changeStartPage($event.value)">
               @for (page of startPageOptions; track page) {
@@ -53,36 +53,36 @@
   <div class="fb-option-row fb-option-row--top">
     <span class="fb-option-row__label">{{ 'setting.types.googleCalendar' | translate }}</span>
     <div class="fb-option-row__value">
-      @if (googleCalendarConnected) {
+      @if (googleCalendarConnected()) {
         <div class="fb-calendar">
           <span class="fb-calendar__status">
             <mat-icon aria-hidden="true">check_circle</mat-icon>
             {{ 'setting.googleCalendar.connected' | translate }}
           </span>
-          @if (availableCalendars.length > 0) {
+          @if (availableCalendars().length > 0) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fb-calendar__field">
               <mat-label>{{ 'setting.googleCalendar.selectCalendar' | translate }}</mat-label>
-              <mat-select [(ngModel)]="selectedCalendarId" (selectionChange)="onCalendarChange()" [disabled]="googleCalendarLoading">
-                @for (calendar of availableCalendars; track calendar.id) {
+              <mat-select [(ngModel)]="selectedCalendarId" (selectionChange)="onCalendarChange()" [disabled]="googleCalendarLoading()">
+                @for (calendar of availableCalendars(); track calendar.id) {
                   <mat-option [value]="calendar.id">
                     {{ calendar.summary }} @if (calendar.primary) { ({{ 'setting.googleCalendar.primary' | translate }}) }
                   </mat-option>
                 }
               </mat-select>
             </mat-form-field>
-          } @else if (calendarsLoaded) {
+          } @else if (calendarsLoaded()) {
             <span class="fb-calendar__empty">{{ 'setting.googleCalendar.noCalendars' | translate }}</span>
           }
-          <button type="button" class="fb-calendar__disconnect" [disabled]="googleCalendarLoading" (click)="disconnectGoogleCalendar()">
+          <button type="button" class="fb-calendar__disconnect" [disabled]="googleCalendarLoading()" (click)="disconnectGoogleCalendar()">
             {{ 'setting.googleCalendar.disconnect' | translate }}
           </button>
         </div>
-      } @else if (!calendarChecked) {
+      } @else if (!calendarChecked()) {
         <!-- The status check is running: a placeholder for the button, not a disabled "Verbinden". -->
         <span class="fb-skeleton fb-calendar__skeleton" aria-hidden="true"></span>
         <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
       } @else {
-        <button type="button" mat-raised-button color="primary" class="fb-primary-action" [disabled]="googleCalendarLoading" (click)="connectGoogleCalendar()">
+        <button type="button" mat-raised-button color="primary" class="fb-primary-action" [disabled]="googleCalendarLoading()" (click)="connectGoogleCalendar()">
           {{ 'setting.googleCalendar.connect' | translate }}
         </button>
       }

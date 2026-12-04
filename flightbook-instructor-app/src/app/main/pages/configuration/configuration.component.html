@@ -2,7 +2,7 @@
   <header class="fb-config-header">
     <div class="fb-config-header__titles">
       <div class="fb-config-header__eyebrow">
-        @if (school) {
+        @if (school(); as school) {
           {{ school.name }}
         } @else {
           <span class="fb-skeleton fb-skeleton--text" style="width: 110px" aria-hidden="true"></span>
@@ -21,7 +21,7 @@
     <fb-appointment-type></fb-appointment-type>
   </div>
 
-  @if (school?.configuration?.tandemModule?.active) {
+  @if (school()?.configuration?.tandemModule?.active) {
     <div class="fb-config-section">
       <fb-tandem-config></fb-tandem-config>
     </div>

@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
 import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
@@ -22,10 +22,10 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
 
   displayAddNote = false;
   form: UntypedFormGroup;
-  notes: Note[] = [];
-  notesPagerEntity = new PagerEntity<Note[]>;
+  notes = signal<Note[]>([]);
+  notesPagerEntity = signal(new PagerEntity<Note[]>);
   mode: string = 'new';
-  loading = false;
+  loading = signal(false);
   private notesSubscription: Subscription | undefined;
 
   unsubscribe$ = new Subject<void>();
@@ -41,8 +41,8 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
     if (changes['student'] && changes['student'].currentValue) {
       // Another student: drop the previous one's notes so they never show under the new name.
       if (changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
-        this.notes = [];
-        this.notesPagerEntity = new PagerEntity<Note[]>;
+        this.notes.set([]);
+        this.notesPagerEntity.set(new PagerEntity<Note[]>);
       }
       this.loadStudentNotes(changes['student'].currentValue.id!);
     }
@@ -60,13 +60,13 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
 
     // The newest request wins, so a fast student switch can't show an older student's notes.
     this.notesSubscription?.unsubscribe();
-    this.loading = true;
+    this.loading.set(true);
     this.notesSubscription = this.studentService.getNotesByStudentId({ limit, offset }, studentId).pipe(
       takeUntil(this.unsubscribe$),
-      finalize(() => this.loading = false)
+      finalize(() => this.loading.set(false))
     ).subscribe((pagerEntity: PagerEntity<Note[]>) => {
-      this.notesPagerEntity = pagerEntity;
-      this.notes = pagerEntity.entity ?? [];
+      this.notesPagerEntity.set(pagerEntity);
+      this.notes.set(pagerEntity.entity ?? []);
     });
   }
 
@@ -105,7 +105,7 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
           this.loadStudentNotes(this.student?.id!);
         });
       } else {
-          const note = this.notes.find((note: Note) => note.id == this.form.get('id')?.value);
+          const note = this.notes().find((note: Note) => note.id == this.form.get('id')?.value);
           if (note){
             note.date = utcDate.toDate();
             note.title = this.form.get('title')?.value;

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect, signal } from '@angular/core';
 import { MatCheckboxChange } from '@angular/material/checkbox';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -20,18 +20,18 @@ import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
     standalone: false
 })
 export class StudentsComponent implements OnInit, OnDestroy {
-  school: School | undefined;
-  selectedStudent: Student | undefined;
+  school = signal<School | undefined>(undefined);
+  selectedStudent = signal<Student | undefined>(undefined);
   studentList: Student[];
   @ViewChild(MatSidenav) sidenav: MatSidenav | undefined;
   @ViewChildren('tabButton') tabButtons: QueryList<ElementRef<HTMLButtonElement>> | undefined;
   unsubscribe$ = new Subject<void>();
 
-  students: Student[];
-  archivedStudents: Student[];
+  students = signal<Student[]>([]);
+  archivedStudents = signal<Student[]>([]);
   sortBy: string = 'firstname';
   selectedTabIndex = 0;
-  loading = false;
+  loading = signal(false);
   /** Placeholder rows for the list skeleton; the widths vary so it reads as names, not a grid. */
   readonly skeletonRows = ['62%', '48%', '70%', '55%', '45%', '66%'];
   private listSubscription: Subscription | undefined;
@@ -45,8 +45,6 @@ export class StudentsComponent implements OnInit, OnDestroy {
     private deviceSize: DeviceSizeService
   ) {
     this.studentList = [];
-    this.students = [];
-    this.archivedStudents = [];
 
     effect(() => {
       if (!this.deviceSize.isMobile()) {
@@ -56,13 +54,13 @@ export class StudentsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.school = this.accountService.currentSelectedSchool;
-    if (this.school) {
+    this.school.set(this.accountService.currentSelectedSchool);
+    if (this.school()) {
       this.syncStudentList(false);
     }
     this.accountService.changeSelectedSchool$.pipe(takeUntil(this.unsubscribe$)).subscribe((school: School) => {
-      this.school = school;
-      this.selectedStudent = undefined;
+      this.school.set(school);
+      this.selectedStudent.set(undefined);
       this.studentList = [];
       if (this.selectedTabIndex === 0) {
         this.syncStudentList(false);
@@ -81,15 +79,15 @@ export class StudentsComponent implements OnInit, OnDestroy {
    *  tablist above shares one tabpanel (.fb-student-list) rather than each tab owning its
    *  own body. */
   get displayedStudents(): Student[] {
-    return this.selectedTabIndex === 0 ? this.students : this.archivedStudents;
+    return this.selectedTabIndex === 0 ? this.students() : this.archivedStudents();
   }
 
   get activeCount(): number {
-    return this.students.length;
+    return this.students().length;
   }
 
   get archivedCount(): number {
-    return this.archivedStudents.length;
+    return this.archivedStudents().length;
   }
 
   initials(student: Student): string {
@@ -110,32 +108,35 @@ export class StudentsComponent implements OnInit, OnDestroy {
   }
 
   syncStudentList(archived: boolean, onlyChangeStatistics: boolean = false) {
-    if (this.school?.id) {
+    const schoolId = this.school()?.id;
+    if (schoolId) {
       // A newer request wins: a fast tab or school switch must not let an older response overwrite the list.
       this.listSubscription?.unsubscribe();
       // The statistics refresh after validating keeps the list on screen instead of flashing the skeleton.
       if (!onlyChangeStatistics) {
-        this.loading = true;
+        this.loading.set(true);
       }
-      this.listSubscription = this.schoolService.getStudentsBySchoolId(this.school.id, archived).pipe(
+      this.listSubscription = this.schoolService.getStudentsBySchoolId(schoolId, archived).pipe(
         takeUntil(this.unsubscribe$),
-        finalize(() => this.loading = false)
+        finalize(() => this.loading.set(false))
       ).subscribe((students: Student[]) => {
         if (archived) {
-          this.archivedStudents = students.sort(((obj1, obj2) => (obj1.user?.firstname && obj2.user?.firstname && obj1.user?.firstname > obj2.user?.firstname ? 1 : -1)));
-          this.selectedStudent = this.archivedStudents[0];
+          const archivedStudents = students.sort(((obj1, obj2) => (obj1.user?.firstname && obj2.user?.firstname && obj1.user?.firstname > obj2.user?.firstname ? 1 : -1)));
+          this.archivedStudents.set(archivedStudents);
+          this.selectedStudent.set(archivedStudents[0]);
         } else {
-          this.students = students
+          this.students.set(students);
           this.selectSort(this.sortBy);
+          const selectedStudent = this.selectedStudent();
           if (onlyChangeStatistics) {
             // Only update statistic and last flight without changing the selected student
-            const student = this.students.find((student: Student) => student.id === this.selectedStudent?.id);
-            if (student) {
-              this.selectedStudent!.statistic = student.statistic;
-              this.selectedStudent!.lastFlight = student.lastFlight;
+            const student = this.students().find((student: Student) => student.id === selectedStudent?.id);
+            if (student && selectedStudent) {
+              selectedStudent.statistic = student.statistic;
+              selectedStudent.lastFlight = student.lastFlight;
             }
           } else {
-            this.selectedStudent = this.students[0];
+            this.selectedStudent.set(this.students()[0]);
           }
         }
       })
@@ -143,7 +144,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
   }
 
   updateFlightsBadge(event: string) {
-    if (this.selectedStudent?.countNotValidatedFlights == undefined) {
+    if (this.selectedStudent()?.countNotValidatedFlights == undefined) {
       return;
     }
 
@@ -158,7 +159,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
     if (this.deviceSize.isMobile()) {
       this.sidenav?.close();
     }
-    this.selectedStudent = student;
+    this.selectedStudent.set(student);
   }
 
   backButton() {
@@ -191,7 +192,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
   }
 
   addStudent(email: string) {
-    const student = this.students.find((student: Student) => student.user?.email?.toLowerCase() == email);
+    const student = this.students().find((student: Student) => student.user?.email?.toLowerCase() == email);
     if (student) {
       this.snackBar.open(this.translate.instant('formMessage.emailAlreadyAdded'), this.translate.instant('buttons.done'), {
         horizontalPosition: 'center',
@@ -200,11 +201,12 @@ export class StudentsComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.school?.id) {
+    const schoolId = this.school()?.id;
+    if (!schoolId) {
       return;
     }
 
-    this.schoolService.postStudentsEnrollment(this.school?.id, email).pipe(takeUntil(this.unsubscribe$)).subscribe(() => {
+    this.schoolService.postStudentsEnrollment(schoolId, email).pipe(takeUntil(this.unsubscribe$)).subscribe(() => {
       this.snackBar.open(this.translate.instant('formMessage.requestSent'), this.translate.instant('buttons.done'), {
         duration: 2000,
         horizontalPosition: 'center',
@@ -216,7 +218,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
   tabChange(index: number) {
     if (index !== this.selectedTabIndex) {
       // The detail pane shows its skeleton until the other list arrives, not the previous tab's student.
-      this.selectedStudent = undefined;
+      this.selectedStudent.set(undefined);
     }
     this.selectedTabIndex = index;
     if (index === 0) {
@@ -260,7 +262,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
 
   selectSort(sortBy: string) {
     this.sortBy = sortBy;
-    this.students = this.students.sort((a, b) => {
+    this.students.update(students => [...students].sort((a, b) => {
       if (sortBy === 'firstname') {
         return (a.user?.firstname || '').localeCompare(b.user?.firstname || '');
       } else if (sortBy === 'lastname') {
@@ -273,6 +275,6 @@ export class StudentsComponent implements OnInit, OnDestroy {
         return (b.countNotValidatedFlights || 0) - (a.countNotValidatedFlights || 0);
       }
       return 0;
-    });
+    }));
   }
 }

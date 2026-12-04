@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -12,7 +12,7 @@ import { School } from 'src/app/shared/domain/school';
 })
 export class ConfigurationComponent implements OnInit, OnDestroy {
 
-  school?: School;
+  school = signal<School | undefined>(undefined);
   unsubscribe$ = new Subject<void>();
 
   constructor(
@@ -21,10 +21,10 @@ export class ConfigurationComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    this.school = this.accountService.currentSelectedSchool;
+    this.school.set(this.accountService.currentSelectedSchool);
     
     this.accountService.changeSelectedSchool$.pipe(takeUntil(this.unsubscribe$)).subscribe((school: School) => {
-      this.school = school;
+      this.school.set(school);
     });
     
     this.route.queryParams.pipe(takeUntil(this.unsubscribe$)).subscribe(params => {

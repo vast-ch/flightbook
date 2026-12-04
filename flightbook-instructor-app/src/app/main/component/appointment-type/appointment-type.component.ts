@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { TranslateService } from '@ngx-translate/core';
@@ -19,10 +19,10 @@ import { TeamMember } from 'src/app/shared/domain/team-member';
 export class AppointmentTypeComponent implements OnInit, OnDestroy {
 
   school?: School;
-  appointmentTypes: AppointmentType[];
+  appointmentTypes = signal<AppointmentType[]>([]);
   displayedColumns: string[] = ['name', 'color', 'archived', 'edit'];
   // Starts true: on a page reload the school only arrives after the first render.
-  typesLoading = true;
+  typesLoading = signal(true);
   private openingForm = false;
   // Held so a slow response for a previous school cannot land after a switch.
   private typesSubscription: Subscription | undefined;
@@ -34,9 +34,7 @@ export class AppointmentTypeComponent implements OnInit, OnDestroy {
     private schoolService: SchoolService,
     private accountService: AccountService,
     private dialog: MatDialog
-  ) {
-    this.appointmentTypes = [];
-  }
+  ) { }
 
   ngOnInit(): void {
     this.school = this.accountService.currentSelectedSchool;
@@ -46,7 +44,7 @@ export class AppointmentTypeComponent implements OnInit, OnDestroy {
 
     this.accountService.changeSelectedSchool$.pipe(takeUntil(this.unsubscribe$)).subscribe((school: School) => {
       this.school = school;
-      this.appointmentTypes = [];
+      this.appointmentTypes.set([]);
       this.syncAppoiontmentTypeList();
     });
   }
@@ -60,10 +58,10 @@ export class AppointmentTypeComponent implements OnInit, OnDestroy {
     if (this.school?.id) {
       // Unsubscribing runs the previous request's finalize, so the flag is set after it.
       this.typesSubscription?.unsubscribe();
-      this.typesLoading = true;
+      this.typesLoading.set(true);
 
-      this.typesSubscription = this.schoolService.getAppointmentTypesBySchoolId(this.school.id).pipe(takeUntil(this.unsubscribe$), finalize(() => this.typesLoading = false)).subscribe((appointmentTypes: AppointmentType[]) => {
-        this.appointmentTypes = appointmentTypes;
+      this.typesSubscription = this.schoolService.getAppointmentTypesBySchoolId(this.school.id).pipe(takeUntil(this.unsubscribe$), finalize(() => this.typesLoading.set(false))).subscribe((appointmentTypes: AppointmentType[]) => {
+        this.appointmentTypes.set(appointmentTypes);
       })
     }
   }
@@ -108,6 +106,8 @@ export class AppointmentTypeComponent implements OnInit, OnDestroy {
         if (isNew) {
           this.addAppointmentType(response.value);
         } else {
+          // The dialog edited a copy: show it until the reload brings the saved type.
+          this.appointmentTypes.update(types => types.map(t => t === type ? response.value : t));
           this.updateAppointmentType(response.value);
         }
       }

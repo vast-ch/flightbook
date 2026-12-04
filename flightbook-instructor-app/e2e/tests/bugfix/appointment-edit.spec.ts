@@ -160,15 +160,21 @@ test('adding a student → only students not yet subscribed can be chosen', asyn
   await waitForAppointments(page);
   await openEditDialog(page);
 
+  // Zoneless: a new row renders on the next frame, not before click() returns.
+  const rows = dialog(page).getByRole('combobox', { name: 'Schüler*in' });
+  const count = await rows.count();
+
   // first new row: the two students who are not subscribed
   await addStudentButton(page).click();
-  await dialog(page).getByRole('combobox', { name: 'Schüler*in' }).last().click();
+  await expect(rows).toHaveCount(count + 1);
+  await rows.last().click();
   await expect(page.getByRole('option')).toHaveText([student16, student17]);
   await page.getByRole('option', { name: student16 }).click();
 
   // second new row: the student just picked is gone as well
   await addStudentButton(page).click();
-  await dialog(page).getByRole('combobox', { name: 'Schüler*in' }).last().click();
+  await expect(rows).toHaveCount(count + 2);
+  await rows.last().click();
   await expect(page.getByRole('option')).toHaveText([student17]);
 });
 

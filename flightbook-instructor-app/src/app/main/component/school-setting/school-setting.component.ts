@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -14,13 +14,13 @@ import { availableStartPages, resolveStartPage, SchoolConfig, SchoolModule, Star
   standalone: false
 })
 export class SchoolSettingComponent implements OnInit, OnDestroy {
-  school?: School;
-  googleCalendarConnected = false;
-  googleCalendarLoading = false;
-  availableCalendars: Array<{ id: string; summary: string; primary: boolean }> = [];
-  selectedCalendarId = '';
-  calendarChecked = false;
-  calendarsLoaded = false;
+  school = signal<School | undefined>(undefined);
+  googleCalendarConnected = signal(false);
+  googleCalendarLoading = signal(false);
+  availableCalendars = signal<Array<{ id: string; summary: string; primary: boolean }>>([]);
+  selectedCalendarId = signal('');
+  calendarChecked = signal(false);
+  calendarsLoaded = signal(false);
   // Latest request wins: every await below re-checks this, so a school switch abandons whatever
   // was in flight and one school's calendars can never be combined with another's config.
   private calendarRequest = 0;
@@ -34,26 +34,25 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
   };
 
   get startPageOptions(): StartPage[] {
-    return availableStartPages(this.school?.configuration);
+    return availableStartPages(this.school()?.configuration);
   }
 
   get selectedStartPage(): StartPage {
-    return resolveStartPage(this.school?.configuration);
+    return resolveStartPage(this.school()?.configuration);
   }
 
   constructor(
     private schoolService: SchoolService,
     private accountService: AccountService,
-    private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef
+    private route: ActivatedRoute
   ) {
-    this.school = this.accountService.currentSelectedSchool;
+    this.school.set(this.accountService.currentSelectedSchool);
   }
 
   ngOnInit() {
     // Subscribe to school changes to refresh status
     this.accountService.changeSelectedSchool$.pipe(takeUntil(this.unsubscribe$)).subscribe((school: School) => {
-      this.school = school;
+      this.school.set(school);
       this.resetCalendarState();
       this.checkGoogleCalendarStatus();
     });
@@ -69,21 +68,23 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
   }
 
   async changeValidateFlights(event: MatSlideToggleChange) {
-    if (this.school) {
-      this.ensureSchoolModule(this.school).validateFlights = event.checked;
+    const school = this.school();
+    if (school) {
+      this.ensureSchoolModule(school).validateFlights = event.checked;
       this.updateConfiguration();
     }
   }
 
   async changeCommentsOnSubscription(event: MatSlideToggleChange) {
-    if (this.school) {
-      this.ensureSchoolModule(this.school).commentsOnSubscription = event.checked;
+    const school = this.school();
+    if (school) {
+      this.ensureSchoolModule(school).commentsOnSubscription = event.checked;
       this.updateConfiguration();
     }
   }
 
   async changeStartPage(startPage: StartPage) {
-    const school = this.school;
+    const school = this.school();
     if (!school?.id) return;
 
     (school.configuration ??= new SchoolConfig()).startPage = startPage;
@@ -91,13 +92,14 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
   }
 
   async updateConfiguration() {
-    if (this.school?.id) {
-      await firstValueFrom(this.schoolService.updateSchoolConfiguration(this.school.id, { schoolModule: this.school.configuration?.schoolModule }));
+    const school = this.school();
+    if (school?.id) {
+      await firstValueFrom(this.schoolService.updateSchoolConfiguration(school.id, { schoolModule: school.configuration?.schoolModule }));
     }
   }
 
   async checkGoogleCalendarStatus() {
-    const school = this.school;
+    const school = this.school();
     if (!school?.id) return;
 
     const request = ++this.calendarRequest;
@@ -105,8 +107,8 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
       const status = await firstValueFrom(this.schoolService.getGoogleCalendarStatus(school.id));
       if (request !== this.calendarRequest) return;
 
-      this.googleCalendarConnected = status.connected;
-      this.calendarChecked = true;
+      this.googleCalendarConnected.set(status.connected);
+      this.calendarChecked.set(true);
 
       if (status.connected) {
         await this.loadAvailableCalendars(school, request);
@@ -114,7 +116,7 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
     } catch (error) {
       if (request !== this.calendarRequest) return;
 
-      this.calendarChecked = true;
+      this.calendarChecked.set(true);
       console.error('Failed to check Google Calendar status:', error);
     }
   }
@@ -124,15 +126,15 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
       const calendars = await firstValueFrom(this.schoolService.getAvailableCalendars(school.id!));
       if (request !== this.calendarRequest) return;
 
-      this.availableCalendars = calendars;
+      this.availableCalendars.set(calendars);
       const configuredCalendarId = school.configuration?.googleCalendar?.calendarId;
 
       if (configuredCalendarId && configuredCalendarId !== 'primary') {
-        this.selectedCalendarId = configuredCalendarId;
+        this.selectedCalendarId.set(configuredCalendarId);
       } else {
-        const primaryCalendar = this.availableCalendars.find(cal => cal.primary);
-        const calendarId = primaryCalendar?.id || this.availableCalendars[0]?.id || 'primary';
-        this.selectedCalendarId = calendarId;
+        const primaryCalendar = calendars.find(cal => cal.primary);
+        const calendarId = primaryCalendar?.id || calendars[0]?.id || 'primary';
+        this.selectedCalendarId.set(calendarId);
 
         if (calendarId !== 'primary') {
           await firstValueFrom(this.schoolService.updateGoogleCalendar(school.id!, calendarId));
@@ -141,80 +143,80 @@ export class SchoolSettingComponent implements OnInit, OnDestroy {
         }
       }
 
-      this.calendarsLoaded = true;
-      this.cdr.detectChanges();
+      this.calendarsLoaded.set(true);
     } catch (error: any) {
       if (request !== this.calendarRequest) return;
 
       if (error?.error?.message === 'GOOGLE_CALENDAR_TOKEN_EXPIRED') {
-        this.googleCalendarConnected = false;
-        this.availableCalendars = [];
+        this.googleCalendarConnected.set(false);
+        this.availableCalendars.set([]);
       }
     }
   }
 
   async onCalendarChange() {
-    const school = this.school;
+    const school = this.school();
     if (!school?.id) return;
 
-    const calendarId = this.selectedCalendarId;
-    this.googleCalendarLoading = true;
+    const calendarId = this.selectedCalendarId();
+    this.googleCalendarLoading.set(true);
     try {
       await firstValueFrom(this.schoolService.updateGoogleCalendar(school.id, calendarId));
       this.rememberCalendar(school, calendarId);
     } catch (error) {
       console.error('Failed to update calendar selection:', error);
     } finally {
-      this.googleCalendarLoading = false;
+      this.googleCalendarLoading.set(false);
     }
   }
 
   async connectGoogleCalendar() {
-    if (!this.school?.id) return;
-    
-    this.googleCalendarLoading = true;
+    const school = this.school();
+    if (!school?.id) return;
+
+    this.googleCalendarLoading.set(true);
     try {
-      const response = await firstValueFrom(this.schoolService.getGoogleCalendarAuthUrl(this.school.id));
+      const response = await firstValueFrom(this.schoolService.getGoogleCalendarAuthUrl(school.id));
       window.location.href = response.authUrl;
     } catch (error) {
       console.error('Failed to get Google Calendar auth URL:', error);
-      this.googleCalendarLoading = false;
+      this.googleCalendarLoading.set(false);
     }
   }
 
   async disconnectGoogleCalendar() {
-    const school = this.school;
+    const school = this.school();
     if (!school?.id) return;
 
     this.calendarRequest++;
-    this.googleCalendarLoading = true;
+    this.googleCalendarLoading.set(true);
     try {
       await firstValueFrom(this.schoolService.disconnectGoogleCalendar(school.id));
       if (school.configuration) {
         school.configuration.googleCalendar = undefined;
       }
-      if (school === this.school) {
+      if (school === this.school()) {
         this.resetCalendarState();
-        this.calendarChecked = true;
+        this.calendarChecked.set(true);
       }
     } catch (error) {
       console.error('Failed to disconnect Google Calendar:', error);
       // calendarRequest++ above abandoned any pending check, so the card would stay half loaded.
-      if (school === this.school && !this.destroyed) {
+      if (school === this.school() && !this.destroyed) {
         this.checkGoogleCalendarStatus();
       }
     } finally {
-      this.googleCalendarLoading = false;
+      this.googleCalendarLoading.set(false);
     }
   }
 
   private resetCalendarState() {
     this.calendarRequest++;
-    this.googleCalendarConnected = false;
-    this.calendarChecked = false;
-    this.calendarsLoaded = false;
-    this.availableCalendars = [];
-    this.selectedCalendarId = '';
+    this.googleCalendarConnected.set(false);
+    this.calendarChecked.set(false);
+    this.calendarsLoaded.set(false);
+    this.availableCalendars.set([]);
+    this.selectedCalendarId.set('');
   }
 
   /** Supplies every field the API requires of a new module, so a missing one saves, not 400s. */

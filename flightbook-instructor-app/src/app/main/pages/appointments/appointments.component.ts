@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { BehaviorSubject, finalize, firstValueFrom, Subject, Subscription as RxSubscription, takeUntil } from 'rxjs';
@@ -35,14 +35,14 @@ import { Subscription } from 'src/app/shared/domain/subscription';
 export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   unsubscribe$ = new Subject<void>();
-  school: School | undefined;
-  appointments: Appointment[];
-  appointmentTypes: AppointmentType[] = [];
-  teamMembers: TeamMember[] = [];
+  school = signal<School | undefined>(undefined);
+  appointments = signal<Appointment[]>([]);
+  appointmentTypes = signal<AppointmentType[]>([]);
+  teamMembers = signal<TeamMember[]>([]);
   /** null while loading. An open edit dialog subscribes, so it picks the list up when it arrives. */
   students$ = new BehaviorSubject<Student[] | null>(null);
   displayedColumns: string[] = ['edit', 'subscription', 'list', 'scheduling', 'state', 'meetingPoint', 'instructor', 'takeOffCoordinator', 'countSubscription', 'countGuestSubscription', 'countWaitinglist'];
-  pagerEntity = new PagerEntity<Appointment[]>;
+  pagerEntity = signal(new PagerEntity<Appointment[]>);
   states = State;
   currentAppointmentFilter: AppointmentFilter;
 
@@ -53,10 +53,10 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   // Upcoming/Past tablist - see selectTab().
   appointmentTab: 'upcoming' | 'past' = 'upcoming';
   // null until the count request answers: the tab hides its pill instead of flashing "0".
-  upcomingCount: number | null = null;
-  pastCount: number | null = null;
+  upcomingCount = signal<number | null>(null);
+  pastCount = signal<number | null>(null);
   /** The list request is running; with no rows on screen the table shows skeleton rows. */
-  loading = false;
+  loading = signal(false);
   readonly skeletonRows = [0, 1, 2, 3, 4, 5];
   private appointmentsSubscription: RxSubscription | undefined;
 
@@ -92,7 +92,6 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   ) {
     this.currentAppointmentFilter = this.schoolService.filter;
     this.showAdvancedFilters = !!this.currentAppointmentFilter.instructorId;
-    this.appointments = [];
     this.datePipe = new DatePipe('en-US');
     this.calendarOptions.locale = this.translate.currentLang;
     this.calendarOptions.buttonText = {
@@ -101,15 +100,15 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.school = this.accountService.currentSelectedSchool;
-    if (this.school) {
+    this.school.set(this.accountService.currentSelectedSchool);
+    if (this.school()) {
       this.initialLoad();
     }
     this.accountService.changeSelectedSchool$.pipe(takeUntil(this.unsubscribe$)).subscribe((school: School) => {
-      this.school = school;
-      this.appointmentTypes = [];
-      this.upcomingCount = null;
-      this.pastCount = null;
+      this.school.set(school);
+      this.appointmentTypes.set([]);
+      this.upcomingCount.set(null);
+      this.pastCount.set(null);
       this.initialLoad();
     });
   }
@@ -119,20 +118,20 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   initialLoad() {
-    if (this.school?.id) {
+    const schoolId = this.school()?.id;
+    if (schoolId) {
       this.selectTab('upcoming');
 
-      this.schoolService.getTeamMembers(this.school.id).pipe(takeUntil(this.unsubscribe$)).subscribe((teamMembers: TeamMember[]) => {
-        this.teamMembers = teamMembers;
+      this.schoolService.getTeamMembers(schoolId).pipe(takeUntil(this.unsubscribe$)).subscribe((teamMembers: TeamMember[]) => {
+        this.teamMembers.set(teamMembers);
       })
 
       this.students$.next(null);
-      this.schoolService.getStudentsBySchoolId(this.school.id, false).pipe(takeUntil(this.unsubscribe$)).subscribe((students: Student[]) => {
+      this.schoolService.getStudentsBySchoolId(schoolId, false).pipe(takeUntil(this.unsubscribe$)).subscribe((students: Student[]) => {
         this.students$.next(students.sort(((obj1, obj2) => (obj1.user?.firstname && obj2.user?.firstname && obj1.user?.firstname > obj2.user?.firstname ? 1 : -1))));
       })
 
-      this.schoolService.getAppointmentTypesBySchoolId(this.school.id, { archived: false }).pipe(takeUntil(this.unsubscribe$)).subscribe((appointmentTypes: AppointmentType[]) => {
-        this.appointmentTypes = appointmentTypes;
+      this.schoolService.getAppointmentTypesBySchoolId(schoolId, { archived: false }).pipe(takeUntil(this.unsubscribe$)).subscribe((appointmentTypes: AppointmentType[]) => {
         // 'type' is a conditional column - remove it if present, then re-insert right after
         // 'state' when there is at least one appointment type. Index-based find/remove/insert
         // (rather than the old length===12 splice(-1) check) so this stays correct however
@@ -145,6 +144,9 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
           const stateIndex = this.displayedColumns.indexOf('state');
           this.displayedColumns.splice(stateIndex + 1, 0, 'type');
         }
+        // The list view reads no appointmentTypes(): the changed columns need their own notification.
+        this.cdr.markForCheck();
+        this.appointmentTypes.set(appointmentTypes);
         if (this.appointmentView === 'calendar') {
           this.initializeDraggable();
         }
@@ -169,19 +171,17 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
     // Unsubscribing runs the previous request's finalize, so the flag is set after it.
     this.appointmentsSubscription?.unsubscribe();
     if (!keepRows) {
-      this.appointments = [];
+      this.appointments.set([]);
     }
-    this.loading = true;
+    this.loading.set(true);
     this.appointmentsSubscription = this.schoolService.getAppointmentsBySchoolId({ limit, offset }, schoolId).pipe(
       takeUntil(this.unsubscribe$),
-      finalize(() => this.loading = false)
+      finalize(() => this.loading.set(false))
     ).subscribe({
       next: (pagerEntity: PagerEntity<Appointment[]>) => {
-        this.pagerEntity = pagerEntity;
         if (pagerEntity.entity) {
-          this.appointments = pagerEntity.entity;
           const events: any[] = [];
-          this.appointments.forEach((appointment: Appointment) => {
+          pagerEntity.entity.forEach((appointment: Appointment) => {
             if (appointment.scheduling) {
               events.push({
                 id: appointment.id?.toString(),
@@ -192,7 +192,12 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
             }
           });
           this.calendarOptions.events = events;
+          // In calendar view no template reads the signals below, so they notify nobody:
+          // FullCalendar only sees the new events when change detection runs its ngDoCheck.
+          this.cdr.markForCheck();
+          this.appointments.set(pagerEntity.entity);
         }
+        this.pagerEntity.set(pagerEntity);
       }
     })
   }
@@ -212,28 +217,28 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
     const dialogRef = this.dialog.open(AppointmentFormDialogComponent, {
       width: "700px",
       data: {
-        teamMembers: this.teamMembers,
+        teamMembers: this.teamMembers(),
         students$: this.students$,
         appointment: appointment,
-        appointmentTypes: this.appointmentTypes
+        appointmentTypes: this.appointmentTypes()
       }
     });
 
     dialogRef.afterClosed().subscribe(response => {
-      if (response?.event === "save" && this.school?.id && type == "add") {
-        const schoolId = this.school.id;
+      const schoolId = this.school()?.id;
+      if (response?.event === "save" && schoolId && type == "add") {
         this.schoolService.postAppointment(schoolId, response.appointment).pipe(takeUntil(this.unsubscribe$)).subscribe((appointment: Appointment) => {
           this.loadAppointments(schoolId, undefined, undefined, true);
           this.refreshTabCounts();
         })
-      } else if (response?.event === "save" && this.school?.id && type == "update") {
-        const schoolId = this.school.id;
+      } else if (response?.event === "save" && schoolId && type == "update") {
+        // The dialog edited a copy: show it until the reload brings the saved appointment.
+        this.appointments.update(appointments => appointments.map(a => a === appointment ? response.appointment : a));
         this.schoolService.putAppointment(schoolId, response.appointment).pipe(takeUntil(this.unsubscribe$)).subscribe((appointment: Appointment) => {
           this.loadAppointments(schoolId, undefined, undefined, true);
           this.refreshTabCounts();
         })
-      } else if (response?.event === "delete" && this.school?.id && response.appointment?.id) {
-        const schoolId = this.school.id;
+      } else if (response?.event === "delete" && schoolId && response.appointment?.id) {
         this.schoolService.deleteAppointment(schoolId, response.appointment.id, response.message).pipe(takeUntil(this.unsubscribe$)).subscribe(() => {
           this.loadAppointments(schoolId, undefined, undefined, true);
           this.refreshTabCounts();
@@ -258,25 +263,27 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   async printStudentList(appointment: Appointment) {
-    if (!this.school?.id || !appointment.id) {
+    const school = this.school();
+    if (!school?.id || !appointment.id) {
       return;
     }
 
-    let students = await firstValueFrom(this.schoolService.getSubscriptionStudentDetail(this.school.id, appointment.id));
+    let students = await firstValueFrom(this.schoolService.getSubscriptionStudentDetail(school.id, appointment.id));
     appointment.subscriptions.forEach((subscription: Subscription) => {
       const studentIndex = students.findIndex((student: Student) => student.id == subscription.student?.id && subscription.waitingList);
       if (studentIndex !== -1) {
         students.splice(studentIndex, 1);
       }
     });
-    const pdf = await this.studentListPDFService.generatePdf_V2(students, this.school, appointment);
+    const pdf = await this.studentListPDFService.generatePdf_V2(students, school, appointment);
     this.pdfOpenService.open(pdf, `${this.datePipe.transform(appointment.scheduling, 'yyyy.MM.dd')}-registrations.pdf`);
   }
 
   handlePage(event: any) {
     let offset = event.pageIndex * event.pageSize;
-    if (this.school?.id) {
-      this.loadAppointments(this.school.id, offset, event.pageSize);
+    const schoolId = this.school()?.id;
+    if (schoolId) {
+      this.loadAppointments(schoolId, offset, event.pageSize);
     }
   }
 
@@ -291,16 +298,18 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
       this.currentAppointmentFilter.state = state;
     }
     this.schoolService.filter = this.currentAppointmentFilter;
-    if (this.school?.id) {
-      this.loadAppointments(this.school.id);
+    const schoolId = this.school()?.id;
+    if (schoolId) {
+      this.loadAppointments(schoolId);
     }
   }
 
   changeInstructor(newInstructorId: any) {
     this.currentAppointmentFilter.instructorId = newInstructorId;
     this.schoolService.filter = this.currentAppointmentFilter;
-    if (this.school?.id) {
-      this.loadAppointments(this.school.id);
+    const schoolId = this.school()?.id;
+    if (schoolId) {
+      this.loadAppointments(schoolId);
     }
     this.refreshTabCounts();
   }
@@ -330,7 +339,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!instructorId) {
       return this.translate.instant('appointment.allInstructors');
     }
-    const teamMember = this.teamMembers.find((teamMember: TeamMember) => teamMember.user.id === instructorId);
+    const teamMember = this.teamMembers().find((teamMember: TeamMember) => teamMember.user.id === instructorId);
     return teamMember ? `${teamMember.user.firstname} ${teamMember.user.lastname}` : this.translate.instant('appointment.allInstructors');
   }
 
@@ -355,8 +364,9 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
     // Matches the paginator's fixed [pageSizeOptions]="[20]" (decision #9) - the old 10/20/50
     // selector is gone, so the requested page size must always be 20 in list view.
     this.schoolService.limit = 20;
-    if (this.school?.id) {
-      this.loadAppointments(this.school.id);
+    const schoolId = this.school()?.id;
+    if (schoolId) {
+      this.loadAppointments(schoolId);
     }
   }
 
@@ -426,7 +436,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
       this.appointmentView = 'calendar';
       // No leftover tab-scoped sort direction for monthNavigation()'s own date-range fetch.
       this.schoolService.filter.order = undefined;
-      if (this.appointmentTypes.length > 0) {
+      if (this.appointmentTypes().length > 0) {
         this.initializeDraggable();
       }
     } else {
@@ -495,22 +505,22 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   handleCalendarEventClick(arg: EventClickArg) {
-    const selectedAppointment = this.appointments.find((appointment: Appointment) => appointment.id == parseInt(arg.event.id));
+    const selectedAppointment = this.appointments().find((appointment: Appointment) => appointment.id == parseInt(arg.event.id));
     if (selectedAppointment) {
       this.editAppointment(selectedAppointment);
     }
   }
 
   handleEventReceive(arg: EventReceiveArg) {
-    if (!arg.event.start || !this.school?.id) {
+    const schoolId = this.school()?.id;
+    if (!arg.event.start || !schoolId) {
       return;
     }
 
-    const schoolId = this.school.id;
     const appointment = new Appointment();
     const schedulingMoment = moment(arg.event.start).utc().hours(8).minutes(0).seconds(0).millisecond(0);
     appointment.state = State.ANNOUNCED;
-    appointment.type = this.appointmentTypes.find((appointmentType: AppointmentType) => appointmentType.name == arg.event.title);
+    appointment.type = this.appointmentTypes().find((appointmentType: AppointmentType) => appointmentType.name == arg.event.title);
     appointment.meetingPoint = appointment.type?.meetingPoint;
     appointment.maxPeople = appointment.type?.maxPeople;
     appointment.instructor = appointment.type?.instructor;
@@ -532,14 +542,15 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   monthNavigation(arg: any) {
-    if (!this.school?.id) {
+    const schoolId = this.school()?.id;
+    if (!schoolId) {
       return;
     }
 
     this.schoolService.limit = 400;
     this.schoolService.filter.from = moment(arg.start).utc().toDate();
     this.schoolService.filter.to = moment(arg.end).utc().toDate();
-    this.loadAppointments(this.school?.id);
+    this.loadAppointments(schoolId);
   }
 
   /** Tab counts (decision #4): refreshed on school load, on instructor-filter change, and
@@ -548,17 +559,17 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
    *  SchoolService.getAppointmentCount(), which is independent of the shared mutable
    *  `this.filter` so it can't race the main list fetch's own from/to/order. */
   private refreshTabCounts(): void {
-    if (!this.school?.id) {
+    const schoolId = this.school()?.id;
+    if (!schoolId) {
       return;
     }
-    const schoolId = this.school.id;
     const today = moment().utc().startOf('day').toDate();
     const instructorId = this.currentAppointmentFilter.instructorId;
     this.schoolService.getAppointmentCount(schoolId, { from: today, instructorId }).pipe(takeUntil(this.unsubscribe$)).subscribe((count: number) => {
-      this.upcomingCount = count;
+      this.upcomingCount.set(count);
     });
     this.schoolService.getAppointmentCount(schoolId, { to: today, instructorId }).pipe(takeUntil(this.unsubscribe$)).subscribe((count: number) => {
-      this.pastCount = count;
+      this.pastCount.set(count);
     });
   }
 

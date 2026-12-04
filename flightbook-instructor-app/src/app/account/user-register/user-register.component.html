@@ -2,7 +2,7 @@
 <form class="fb-register-form" [formGroup]="form" (ngSubmit)="onSubmit()">
   <!-- Optional intro from the embedding page, e.g. the enrollment's info box. -->
   <ng-content></ng-content>
-  @if (registerInvalid) {
+  @if (registerInvalid()) {
     <div class="fb-form-error" role="alert">
       <mat-icon aria-hidden="true">error</mat-icon>
       <span>{{ 'formMessage.emailExist' | translate }}</span>

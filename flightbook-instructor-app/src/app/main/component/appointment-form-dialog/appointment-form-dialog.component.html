@@ -85,7 +85,7 @@
 </mat-form-field>
 <div class="fb-subscription-section" formArrayName="subscriptions">
   <div class="fb-subscription-header">
-    <button type="button" class="fb-subscription-add" [attr.aria-label]="'appointment.subscribeStudent' | translate" [matTooltip]="'appointment.subscribeStudent' | translate" [disabled]="!studentsLoaded" (click)="addSubscription()">
+    <button type="button" class="fb-subscription-add" [attr.aria-label]="'appointment.subscribeStudent' | translate" [matTooltip]="'appointment.subscribeStudent' | translate" [disabled]="!studentsLoaded()" (click)="addSubscription()">
       <mat-icon aria-hidden="true">add</mat-icon>
     </button>
     <span class="fb-subscription-title">{{ 'appointment.subscribeStudent'| translate }}</span>
@@ -101,7 +101,7 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'appointment.student'| translate }}</mat-label>
           <mat-select formControlName="user" (selectionChange)="selected()">
-            @for (student of students; track student) {
+            @for (student of students(); track student) {
               @if (subscription.value.user === student.user?.email || !isSelected(student.user?.email)) {
                 <mat-option [value]="student.user?.email">
                   {{student.user?.firstname}} {{student.user?.lastname}}

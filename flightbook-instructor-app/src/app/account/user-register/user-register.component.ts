@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -18,7 +18,7 @@ export class UserRegisterComponent implements OnInit, OnDestroy {
   unsubscribe$ = new Subject<void>();
 
   form: UntypedFormGroup;
-  registerInvalid = false;
+  registerInvalid = signal(false);
   showPassword = false;
 
   constructor(
@@ -52,7 +52,7 @@ export class UserRegisterComponent implements OnInit, OnDestroy {
   }
 
   onSubmit() {
-    this.registerInvalid = false;
+    this.registerInvalid.set(false);
     if (this.form.valid) {
       const user = new User();
       user.email = this.form.get('email')?.value;
@@ -78,7 +78,7 @@ export class UserRegisterComponent implements OnInit, OnDestroy {
         },
         error: async (error: any) => {
           if (error.status === 409) {
-            this.registerInvalid = true;
+            this.registerInvalid.set(true);
           }
           this.loginEvent.emit(false);
         }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from '../core/services/account.service';
@@ -17,12 +17,12 @@ import { InstructorExportComponent } from './component/instructor-export/instruc
 export class MainComponent implements OnInit {
 
   unsubscribe$ = new Subject<void>();
-  schools: School[] | undefined;
-  selectedSchool: School | undefined;
-  currentUser: User | undefined;
+  schools = signal<School[] | undefined>(undefined);
+  selectedSchool = signal<School | undefined>(undefined);
+  currentUser = signal<User | undefined>(undefined);
 
   get hasSeveralSchools(): boolean {
-    return (this.schools?.length ?? 0) > 1;
+    return (this.schools()?.length ?? 0) > 1;
   }
 
   constructor(
@@ -33,27 +33,28 @@ export class MainComponent implements OnInit {
 
   ngOnInit(): void {
     this.accountService.getSchools().pipe(takeUntil(this.unsubscribe$)).subscribe((schools: School[]) => {
-      this.schools = schools;
-      if (this.schools.length == 0){
+      this.schools.set(schools);
+      if (schools.length == 0){
         this.router.navigate(['no-school']);
       }
-      this.selectedSchool = schools[0];
-      this.accountService.setCurrentSchool(this.selectedSchool);
+      this.selectedSchool.set(schools[0]);
+      this.accountService.setCurrentSchool(schools[0]);
     })
 
     const cachedUser = this.accountService.currentUser$();
     if (cachedUser) {
-      this.currentUser = cachedUser;
+      this.currentUser.set(cachedUser);
     } else {
       this.accountService.currentUser().pipe(takeUntil(this.unsubscribe$)).subscribe((user: User) => {
-        this.currentUser = user;
+        this.currentUser.set(user);
       });
     }
   }
 
   get accountInitials(): string {
-    const first = this.currentUser?.firstname?.charAt(0) ?? '';
-    const last = this.currentUser?.lastname?.charAt(0) ?? '';
+    const user = this.currentUser();
+    const first = user?.firstname?.charAt(0) ?? '';
+    const last = user?.lastname?.charAt(0) ?? '';
     return (first + last).toUpperCase();
   }
 
@@ -66,7 +67,7 @@ export class MainComponent implements OnInit {
   openExportDialog(): void {
     const dialogRef = this.dialog.open(InstructorExportComponent, {
       width: '500px',
-      data: { schools: this.schools },
+      data: { schools: this.schools() },
       panelClass: 'fb-email-dialog-panel'
     });
   }
@@ -81,8 +82,8 @@ export class MainComponent implements OnInit {
   }
 
   switchSchool(school: School) {
-    this.selectedSchool = school;
-    this.accountService.setCurrentSchool(this.selectedSchool);
+    this.selectedSchool.set(school);
+    this.accountService.setCurrentSchool(school);
   }
 
   ngOnDestroy() {

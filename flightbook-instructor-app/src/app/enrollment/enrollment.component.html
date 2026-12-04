@@ -11,7 +11,7 @@
     </div>
   </div>
 
-  @if (init && !enrollment) {
+  @if (init() && !enrollment()) {
     <section class="fb-enroll__card fb-enroll__result">
       <span class="fb-enroll__result-icon fb-enroll__result-icon--error"><mat-icon aria-hidden="true">link_off</mat-icon></span>
       <h1 class="fb-enroll__result-title">{{ 'enrollment.invalidTitle' | translate }}</h1>
@@ -19,13 +19,13 @@
     </section>
   }
 
-  @if (enrollment || !init) {
-    <section class="fb-enroll__card" [attr.aria-busy]="loading">
-      @if (loading) {
+  @if (enrollment() || !init()) {
+    <section class="fb-enroll__card" [attr.aria-busy]="loading()">
+      @if (loading()) {
         <div class="fb-enroll__loading"><mat-spinner diameter="40"></mat-spinner></div>
       }
 
-      @if (enrollment) {
+      @if (enrollment(); as enrollment) {
         <div class="fb-enroll__head">
           <span class="fb-enroll__role-icon"><mat-icon aria-hidden="true">{{ roleIcon }}</mat-icon></span>
           <div class="fb-enroll__head-text">
@@ -36,15 +36,15 @@
 
         <ol class="fb-steps">
           @for (s of steps; track s.key; let i = $index, last = $last) {
-            <li class="fb-steps__item" [class.fb-steps__item--line]="!last" [class.fb-steps__item--current]="step === i" [attr.aria-current]="step === i ? 'step' : null">
-              <span class="fb-steps__dot" [class.fb-steps__dot--current]="step === i" [class.fb-steps__dot--done]="isDone(i)">
+            <li class="fb-steps__item" [class.fb-steps__item--line]="!last" [class.fb-steps__item--current]="step() === i" [attr.aria-current]="step() === i ? 'step' : null">
+              <span class="fb-steps__dot" [class.fb-steps__dot--current]="step() === i" [class.fb-steps__dot--done]="isDone(i)">
                 @if (isDone(i)) {
                   <mat-icon aria-hidden="true">check</mat-icon>
                 } @else {
                   {{ i + 1 }}
                 }
               </span>
-              <span class="fb-steps__label" [class.fb-steps__label--current]="step === i" [class.fb-steps__label--done]="isDone(i)">{{ s.label | translate }}</span>
+              <span class="fb-steps__label" [class.fb-steps__label--current]="step() === i" [class.fb-steps__label--done]="isDone(i)">{{ s.label | translate }}</span>
               @if (!last) {
                 <span class="fb-steps__line" [class.fb-steps__line--done]="isDone(i)" aria-hidden="true"></span>
               }

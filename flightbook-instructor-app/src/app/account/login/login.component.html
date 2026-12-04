@@ -17,7 +17,7 @@
   <div class="fb-login__body">
     <!-- Optional intro from the embedding page, e.g. the enrollment's info box. -->
     <ng-content></ng-content>
-    @if (loginInvalid) {
+    @if (loginInvalid()) {
       <div class="fb-login__error" role="alert">
         <mat-icon aria-hidden="true">error</mat-icon>
         <span>{{ 'formMessage.emailpwdnotcorrect' | translate }}</span>

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, SimpleChanges, HostBinding } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, SimpleChanges, HostBinding, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Router } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
@@ -27,7 +27,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   unsubscribe$ = new Subject<void>();
 
   form: UntypedFormGroup;
-  loginInvalid = false;
+  loginInvalid = signal(false);
   showPassword = false;
   readonly languages = ['de', 'fr'];
 
@@ -64,7 +64,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   async onSubmit(): Promise<void> {
-    this.loginInvalid = false;
+    this.loginInvalid.set(false);
     if (this.form.valid) {
       const loginData = {
         email: this.form.get('email')?.value,
@@ -82,7 +82,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         },
         error: async (error: any) => {
           if (error.status === 401) {
-            this.loginInvalid = true;
+            this.loginInvalid.set(true);
           }
           this.loginEvent.emit(false);
         }

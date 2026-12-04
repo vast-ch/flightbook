@@ -21,7 +21,9 @@ export class AppointmentTypeDialogComponent {
     public dialogRef: MatDialogRef<AppointmentTypeDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any) {
       this.title = data.title;
-      this.appointmentType = data.type;
+      // A copy: the page's list must not change behind its back. The page puts
+      // the saved copy into its list itself, which is what re-renders the row.
+      this.appointmentType = structuredClone(data.type);
       // Convert deadlineOffsetHours to days and hours
       const totalHours = this.appointmentType.deadlineOffsetHours || 0;
       const days = Math.floor(totalHours / 24);
