@@ -12,6 +12,9 @@
 // - without appointment types: the form without type, waiting list, edit,
 //   print.
 // - deleting an appointment.
+// - the edit dialog's other ways out: participants removed and cancelled
+//   (nothing changes), removed and saved, deleting called off; opening an
+//   appointment from the calendar; more appointments than fit on a page.
 //
 // Every date is relative to today, so the use case runs on any day. Their
 // screenshots show those dates: compare.sh records the baselines in the same
@@ -650,6 +653,116 @@ test('delete an appointment', async ({ page, consoleErrors }) => {
     await expect(tab(page, 'Kommende')).toContainText('0');
     expect(psql(`select count(*) from data.appointment where school_id = ${schoolId()}`)).toBe('0');
     await shot('3-deleted');
+  });
+  expect(consoleErrors).toEqual([]);
+});
+
+test('edit dialog: remove participants (cancelled, then saved), keep instead of delete, open from the calendar, paging', async ({ page, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const shot = (n: string) => expectScreen(page, `appointment--edit--${n}`);
+  const MEETING = 'Landeplatz Emmetten';
+  const THE_DAY = day(3);
+  // Rows of the two sections; a saved subscriber shows as a name, not a choice.
+  const students = () => dialog(page).locator('.fb-subscription-section').nth(0).locator('.fb-subscription-row');
+  const guests = () => dialog(page).locator('.fb-subscription-section').nth(1).locator('.fb-subscription-row');
+  const remove = (rows: Locator, n: number) => rows.nth(n).getByRole('button', { name: 'Anmeldung entfernen' });
+  let id = 0;
+
+  await test.step('an appointment with two students and two guests', async () => {
+    await openAppointments(page);
+    await page.getByRole('button', { name: 'Neuer Termin' }).click();
+    const d = dialog(page);
+    await d.locator('input[formcontrolname="date"]').fill(dmy(THE_DAY));
+    await d.locator('input[formcontrolname="time"]').fill('10:00');
+    await d.locator('input[formcontrolname="meetingPoint"]').fill(MEETING);
+    await d.locator('input[formcontrolname="maxPeople"]').fill('6');
+    await addStudents(page, [S[0], S[1]]);
+    await addGuests(page, [{ firstname: 'Gabi', lastname: 'Gast' }, { firstname: 'Gerd', lastname: 'Gast' }]);
+    await save(page, 'POST');
+    id = appointmentAt(MEETING);
+    expect(dbAppointment(id)).toMatchObject({ subscriptions: 2, guests: 2 });
+  });
+
+  await test.step('remove a student and a guest, then cancel: nothing changes', async () => {
+    await openEdit(page, row(page, MEETING));
+    await expect(students()).toHaveCount(2);
+    await expect(guests()).toHaveCount(2);
+    await remove(students(), 0).click();
+    await expect(students()).toHaveCount(1);
+    await remove(guests(), 0).click();
+    await expect(guests()).toHaveCount(1);
+    await dialog(page).locator('input[formcontrolname="maxPeople"]').fill('3');
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(cell(row(page, MEETING), 'countSubscription')).toHaveText(/^2\s*\/6$/);
+    expect(dbAppointment(id)).toMatchObject({ maxPeople: 6, subscriptions: 2, guests: 2 });
+
+    // Opened again: as stored, not as left in the cancelled dialog.
+    await openEdit(page, row(page, MEETING));
+    await expect(students()).toHaveCount(2);
+    await expect(guests()).toHaveCount(2);
+    await expect(dialog(page).locator('input[formcontrolname="maxPeople"]')).toHaveValue('6');
+  });
+
+  await test.step('remove a student and a guest, then save', async () => {
+    await remove(students(), 1).click();
+    await expect(students()).toHaveCount(1);
+    await remove(guests(), 1).click();
+    await expect(guests()).toHaveCount(1);
+    await expect(students().first()).toContainText(name(S[0]));
+    await expect(guests().first().locator('input[formcontrolname="firstname"]')).toHaveValue('Gabi');
+    await toDialogBottom(page);
+    await noTooltip(page);
+    await shot('1-removed');
+    await save(page, 'PUT');
+    await expect(cell(row(page, MEETING), 'countSubscription')).toHaveText(/^1\s*\/6$/);
+    expect(dbAppointment(id)).toMatchObject({ maxPeople: 6, subscriptions: 1, guests: 1 });
+    expect(psql(`select firstname from data.guest_subscription where appointment_id = ${id}`)).toBe('Gabi');
+  });
+
+  await test.step('delete, then keep it: back to the form, nothing deleted', async () => {
+    await openEdit(page, row(page, MEETING));
+    await dialog(page).getByRole('button', { name: 'Löschen' }).click();
+    const keep = dialog(page).getByRole('button', { name: 'Termin behalten' });
+    await expect(keep).toBeFocused(); // the safe choice
+    await keep.click();
+    await expect(keep).toBeHidden();
+    await expect(dialog(page).locator('input[formcontrolname="meetingPoint"]')).toHaveValue(MEETING);
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
+    expect(psql(`select count(*) from data.appointment where id = ${id}`)).toBe('1');
+  });
+
+  await test.step('calendar: a click on the appointment opens it', async () => {
+    await page.getByRole('button', { name: 'Kalender' }).click();
+    await expect(page.locator('full-calendar')).toBeVisible();
+    await showDay(page, THE_DAY);
+    await calendarDay(page, THE_DAY).locator('.fc-event').click();
+    await expect(dialog(page).getByRole('heading', { name: 'Termin' })).toBeVisible();
+    await expect(dialog(page).locator('input[formcontrolname="meetingPoint"]')).toHaveValue(MEETING);
+    await expect(students()).toHaveCount(1);
+    await closeDialog(page);
+    await page.getByRole('button', { name: 'Kalender' }).click();
+    await expect(row(page, MEETING)).toBeVisible();
+  });
+
+  await test.step('more than a page: 20 per page', async () => {
+    // Twenty more, all after the first one (the list is by date).
+    psql(`insert into data.appointment (scheduling, meeting_point, max_people, state, school_id)
+          select '${ymd(day(4))} 08:00+00'::timestamptz + n * interval '1 day', 'Treffpunkt ' || lpad(n::text, 2, '0'), 4, 'ANNOUNCED', ${schoolId()}
+          from generate_series(1, 20) n`);
+    await reloadAppointments(page, MEETING);
+    const pager = page.locator('mat-paginator');
+    await expect(shownMeetingPoints(page)).toHaveCount(20);
+    await expect(pager).toContainText('1 - 20 von 21');
+    await expect(tab(page, 'Kommende')).toContainText('21');
+    const loaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/appointments\?/.test(r.url()) && r.url().includes('offset=20'));
+    await pager.getByRole('button', { name: 'Next page' }).click();
+    expect((await loaded).ok()).toBe(true);
+    await expect(shownMeetingPoints(page)).toHaveText(['Treffpunkt 20']);
+    await expect(pager).toContainText('21 - 21 von 21');
+    await noTooltip(page);
+    await shot('2-second-page');
   });
   expect(consoleErrors).toEqual([]);
 });

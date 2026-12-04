@@ -10,6 +10,9 @@
 //   page the school sees the passenger confirmations and the flights with
 //   the additional fields, marks one flight as paid out with the amount and
 //   rejects another with a comment.
+// - the pilots: sorting the list, archiving a pilot (cancelled first), the
+//   archived tab (by keyboard), more flights and passengers than fit on a
+//   page, and the payment and export dialogs cancelled.
 //
 // The tandem pilot's part happens in the mobile app; here it goes through the
 // same API calls, signed in as the pilot (tokenFor). Every date is fixed (in
@@ -66,6 +69,12 @@ const PASSENGERS: Passenger[] = [
 ];
 const SCHOOL_PASSENGERS = PASSENGERS.filter((p) => p.school);
 
+/** Two more pilots, so the list has something to sort; one of them gets archived. */
+const AXEL = { email: 'axel.zuber@local.test', firstname: 'Axel', lastname: 'Zuber' };
+const ZOE = { email: 'zoe.ammann@local.test', firstname: 'Zoe', lastname: 'Ammann' };
+const OTHER_PILOTS = [AXEL, ZOE];
+const name = (u: { firstname: string; lastname: string }) => `${u.firstname} ${u.lastname}`;
+
 const PAID_AMOUNT = '180';
 const REJECT_COMMENT = 'Der Passagier hat den Flug direkt beim Piloten bezahlt.';
 
@@ -81,6 +90,9 @@ function cleanUp() {
   psql(`delete from data.place where user_id = ${pilotUser}`);
   psql(`update data.school set config = config #- '{tandemModule,flightConfig}' where id = ${schoolId()}`);
   psql(`delete from data.enrollment where email = '${INVITED}'`);
+  const others = OTHER_PILOTS.map((p) => `'${p.email}'`).join(',');
+  psql(`delete from data.tandem_pilot where user_id in (select id from data.app_user where email in (${others}))`);
+  psql(`delete from data.app_user where email in (${others})`);
 }
 test.beforeEach(cleanUp); // a run that was interrupted may have left data behind
 test.afterEach(cleanUp);
@@ -373,6 +385,124 @@ test('tandem flights with additional fields: configure, log, confirm passengers,
     await flightRow(page, REJECTED).locator('.mat-column-paymentState .fb-state-pill').hover();
     await expect(page.locator('.mat-mdc-tooltip')).toHaveText(REJECT_COMMENT);
     await shot('08-reject-comment');
+  });
+  expect(consoleErrors).toEqual([]);
+});
+
+test('tandem pilots: sort, archive (cancelled first), archived tab, paging, cancelled payment and export', async ({ page, request, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const shot = (n: string) => expectScreen(page, `tandem-pilot--pilots--${n}`);
+  for (const p of OTHER_PILOTS) {
+    psql(`insert into data.app_user (email, firstname, lastname, enabled, created_at, validated_at, payment_exempted)
+          values ('${p.email}', '${p.firstname}', '${p.lastname}', true, now(), now(), true)`);
+    psql(`insert into data.tandem_pilot (user_id, school_id) values ((select id from data.app_user where email = '${p.email}'), ${schoolId()})`);
+  }
+  // Six school flights and six passengers: one more than a page (5) of each.
+  const response = await asPilot(request, 'get', '/tandem-pilot/schools');
+  const provider = ((await response.json()) as Provider[]).find((s) => s.id === schoolId())!;
+  const glider = (await (await asPilot(request, 'post', '/gliders', GLIDER)).json()).id as number;
+  const flights: TandemFlight[] = Array.from({ length: 6 }, (_, i) => ({
+    date: `2026-09-${String(i + 1).padStart(2, '0')}`, time: '00:15', start: 'Niederbauen', landing: 'Emmetten', description: `Passagierflug ${i + 1}`, school: true,
+  }));
+  for (const f of flights) expect((await asPilot(request, 'post', '/flights', flightBody(f, glider, provider))).ok()).toBe(true);
+  for (let i = 1; i <= 6; i++) {
+    const r = await asPilot(request, 'post', '/passenger-confirmations', {
+      date: `2026-09-${String(i).padStart(2, '0')}`, firstname: `Passagier${i}`, lastname: 'Gast', email: `passagier${i}@local.test`, phone: '+41 79 000 00 0' + i,
+      place: 'Emmetten', canUseData: true, signature: SIGNATURE, signatureMimeType: 'image/png', validated: true, tandemSchool: provider,
+    });
+    expect(r.ok()).toBe(true);
+  }
+  const rows = page.locator('.fb-tandem-row:not(.fb-tandem-row--skeleton)');
+  const sortBy = page.getByRole('combobox', { name: 'Sortieren nach' });
+  const flightRows = page.locator('.fb-card--flights tr.mat-mdc-row');
+  const flightPager = page.locator('.fb-card--flights mat-paginator');
+  const passengerPager = page.locator('.fb-card--passengers mat-paginator');
+
+  await test.step('the list: by first name, then by last name', async () => {
+    await open(page, '/tandem-pilots');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.locator('.fb-tandem-row__name')).toHaveText([name(AXEL), PILOT_NAME, name(ZOE)]);
+    await choose(page, sortBy, 'Nachname');
+    await expect(rows.locator('.fb-tandem-row__name')).toHaveText([name(ZOE), PILOT_NAME, name(AXEL)]);
+    await choose(page, sortBy, 'Vorname');
+    await expect(rows.locator('.fb-tandem-row__name')).toHaveText([name(AXEL), PILOT_NAME, name(ZOE)]);
+  });
+
+  await test.step("a pilot's flights and passengers: five of six each", async () => {
+    await rows.filter({ hasText: PILOT_NAME }).click();
+    await expect(page.locator('.fb-detail-header h1')).toHaveText(PILOT_NAME);
+    await expect(flightRows).toHaveCount(5);
+    await expect(flightPager).toContainText('1 - 5 von 6');
+    await expect(passengerRows(page)).toHaveCount(5);
+    await expect(passengerPager).toContainText('1 - 5 von 6');
+    await noTooltip(page);
+    await shot('1-pilot');
+  });
+
+  await test.step('the next page of each', async () => {
+    const flightsLoaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/tandem-pilots\/\d+\/flights\?/.test(r.url()) && r.url().includes('offset=5'));
+    await flightPager.getByRole('button', { name: 'Next page' }).click();
+    expect((await flightsLoaded).ok()).toBe(true);
+    await expect(flightRows).toHaveCount(1);
+    await expect(flightPager).toContainText('6 - 6 von 6');
+    const passengersLoaded = page.waitForResponse((r) => r.request().method() === 'GET' && /passenger-confirmations\?/.test(r.url()) && r.url().includes('offset=5'));
+    await passengerPager.getByRole('button', { name: 'Next page' }).click();
+    expect((await passengersLoaded).ok()).toBe(true);
+    await expect(passengerRows(page)).toHaveCount(1);
+    await expect(passengerPager).toContainText('6 - 6 von 6');
+  });
+
+  await test.step('a payment started, then cancelled: nothing changes', async () => {
+    const f = flightRows.first();
+    await f.getByRole('button', { name: 'Als ausbezahlt markieren' }).click();
+    await expect(dialog(page).getByRole('heading', { name: 'Zahlungsstatus' })).toBeVisible();
+    await dialog(page).getByLabel('Betrag').fill(PAID_AMOUNT);
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(f.locator('.mat-column-paymentState')).toHaveText('Angefragt');
+    expect(psql(`select count(*) from data.flight where user_id = ${pilotUser} and tandem_school_payment_state is not null`)).toBe('0');
+  });
+
+  await test.step('the export dialog, cancelled', async () => {
+    await page.getByRole('button', { name: 'Pilotdaten exportieren', exact: true }).click();
+    await expect(dialog(page)).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
+  });
+
+  await test.step('archive a pilot: cancelled first, then confirmed', async () => {
+    await rows.filter({ hasText: name(AXEL) }).click();
+    await expect(page.locator('.fb-detail-header h1')).toHaveText(name(AXEL));
+    const archive = page.getByRole('button', { name: 'Tandempilot archivieren' });
+    const archived = () => psql(`select "isArchived" from data.tandem_pilot where user_id = (select id from data.app_user where email = '${AXEL.email}')`);
+
+    page.once('dialog', (d) => { expect(d.message()).toBe(`Möchtest du ${name(AXEL)} wirklich archivieren?`); void d.dismiss(); });
+    await archive.click();
+    await expect(rows).toHaveCount(3);
+    expect(archived()).toBe('f');
+
+    page.once('dialog', (d) => void d.accept());
+    const reloaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/tandem-pilots\?archived=false/.test(r.url()));
+    await archive.click();
+    await reloaded;
+    await expect(rows.locator('.fb-tandem-row__name')).toHaveText([PILOT_NAME, name(ZOE)]);
+    await expect(page.locator('.fb-detail-header h1')).toHaveText(PILOT_NAME);
+    expect(archived()).toBe('t');
+  });
+
+  await test.step('the archived tab, by keyboard: the archived pilot, read-only', async () => {
+    await page.getByRole('tab', { name: /Aktiv/ }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: /Archiviert/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /Archiviert/ })).toBeFocused();
+    await expect(rows.locator('.fb-tandem-row__name')).toHaveText([name(AXEL)]);
+    await expect(page.locator('.fb-detail-header h1')).toHaveText(name(AXEL));
+    await expect(page.getByRole('button', { name: 'Tandempilot archivieren' })).toHaveCount(0);
+    await noTooltip(page);
+    await shot('2-archived');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('tab', { name: /Aktiv/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(rows.locator('.fb-tandem-row__name')).toHaveText([PILOT_NAME, name(ZOE)]);
   });
   expect(consoleErrors).toEqual([]);
 });
