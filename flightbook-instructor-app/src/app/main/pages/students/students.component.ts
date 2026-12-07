@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect, signal } from '@angular/core';
 import { MatCheckboxChange } from '@angular/material/checkbox';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -15,6 +15,7 @@ import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
 
 @Component({
     selector: 'fb-students',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './students.component.html',
     styleUrls: ['./students.component.scss'],
     standalone: false
@@ -129,11 +130,11 @@ export class StudentsComponent implements OnInit, OnDestroy {
           this.selectSort(this.sortBy);
           const selectedStudent = this.selectedStudent();
           if (onlyChangeStatistics) {
-            // Only update statistic and last flight without changing the selected student
+            // Only update statistic and last flight without changing the selected student. A new
+            // object, so the (OnPush) detail sees it; the same id tells it not to reload anything.
             const student = this.students().find((student: Student) => student.id === selectedStudent?.id);
             if (student && selectedStudent) {
-              selectedStudent.statistic = student.statistic;
-              selectedStudent.lastFlight = student.lastFlight;
+              this.selectedStudent.set({ ...selectedStudent, statistic: student.statistic, lastFlight: student.lastFlight });
             }
           } else {
             this.selectedStudent.set(this.students()[0]);

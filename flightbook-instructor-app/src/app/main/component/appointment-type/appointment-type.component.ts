@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { TranslateService } from '@ngx-translate/core';
@@ -12,6 +12,7 @@ import { TeamMember } from 'src/app/shared/domain/team-member';
 
 @Component({
   selector: 'fb-appointment-type',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './appointment-type.component.html',
   styleUrls: ['./appointment-type.component.scss'],
   standalone: false

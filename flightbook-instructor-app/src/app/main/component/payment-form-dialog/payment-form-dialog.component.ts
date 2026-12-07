@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,6 +19,7 @@ export interface PaymentDialogResult {
 
 @Component({
   selector: 'fb-payment-form-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-form-dialog.component.html',
   styleUrls: ['./payment-form-dialog.component.scss'],
   standalone: true,

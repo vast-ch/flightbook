@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { ControlSheet } from 'src/app/shared/domain/control-sheet';
 import moment from 'moment';
@@ -7,6 +7,7 @@ type RatingSection = { [key: string]: number | undefined };
 
 @Component({
     selector: 'fb-control-sheet',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './control-sheet.component.html',
     styleUrls: ['./control-sheet.component.scss'],
     standalone: false

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, Signal, SimpleChanges, ViewChild, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, Signal, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +27,7 @@ import { ExportTandemDataService } from 'src/app/core/services/export-tandem-dat
 
 @Component({
   selector: 'fb-tandem-pilot-detail',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tandem-pilot-detail.component.html',
   styleUrls: ['./tandem-pilot-detail.component.scss'],
   standalone: true,

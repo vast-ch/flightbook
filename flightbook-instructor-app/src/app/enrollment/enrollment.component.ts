@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -12,6 +12,7 @@ type StepKey = 'account' | 'payment' | 'accept' | 'done';
 /** Invitation flow from Enrollment.dc.html: account → payment (students, tandem pilots) → accept → done. */
 @Component({
     selector: 'fb-enrollment',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './enrollment.component.html',
     styleUrls: ['./enrollment.component.scss'],
     standalone: false

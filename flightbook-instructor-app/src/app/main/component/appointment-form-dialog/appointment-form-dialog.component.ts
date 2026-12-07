@@ -1,4 +1,4 @@
-import { AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
+import { ChangeDetectionStrategy, AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ThemePalette } from '@angular/material/core';
@@ -18,6 +18,7 @@ import { combineLatest, Observable, skip, startWith } from 'rxjs';
 
 @Component({
   selector: 'app-appointment-form-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './appointment-form-dialog.component.html',
   styleUrls: ['./appointment-form-dialog.component.scss'],
   standalone: false

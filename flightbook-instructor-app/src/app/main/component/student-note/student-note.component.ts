@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
 import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
@@ -10,6 +10,7 @@ import moment from 'moment';
 
 @Component({
     selector: 'fb-student-note',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './student-note.component.html',
     styleUrls: ['./student-note.component.scss'],
     standalone: false
@@ -20,11 +21,12 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
 
   @ViewChild('paginator') paginator: MatPaginator | undefined;
 
-  displayAddNote = false;
+  // Signals: student-detail opens the form by calling addNote(), from its own template.
+  displayAddNote = signal(false);
   form: UntypedFormGroup;
   notes = signal<Note[]>([]);
   notesPagerEntity = signal(new PagerEntity<Note[]>);
-  mode: string = 'new';
+  mode = signal<'new' | 'edit'>('new');
   loading = signal(false);
   private notesSubscription: Subscription | undefined;
 
@@ -38,12 +40,11 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['student'] && changes['student'].currentValue) {
+    // The same student again (the page's refreshed statistics) keeps its notes and page.
+    if (changes['student'] && changes['student'].currentValue && changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
       // Another student: drop the previous one's notes so they never show under the new name.
-      if (changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
-        this.notes.set([]);
-        this.notesPagerEntity.set(new PagerEntity<Note[]>);
-      }
+      this.notes.set([]);
+      this.notesPagerEntity.set(new PagerEntity<Note[]>);
       this.loadStudentNotes(changes['student'].currentValue.id!);
     }
   }
@@ -71,13 +72,13 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
   }
 
   addNote() {
-    this.mode = 'new';
+    this.mode.set('new');
     this.updateFormGroup();
-    this.displayAddNote = true;
+    this.displayAddNote.set(true);
   }
 
   cancelAddNote() {
-    this.displayAddNote = false;
+    this.displayAddNote.set(false);
   }
 
   handleNotePage(event: any) {
@@ -96,7 +97,7 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
         date: localDate.date()
       });
 
-      if (this.mode == 'new') {
+      if (this.mode() == 'new') {
         const note = new Note();
         note.date = utcDate.toDate();
         note.title = this.form.get('title')?.value;
@@ -115,18 +116,18 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
             });
           }
       }
-      this.displayAddNote = false;
+      this.displayAddNote.set(false);
     }
   }
 
   editNote(note: Note) {
-    this.mode = 'edit';
+    this.mode.set('edit');
     this.updateFormGroup(note);
-    this.displayAddNote = true;
+    this.displayAddNote.set(true);
   }
 
   isEditingNote(note: Note): boolean {
-    return this.displayAddNote && this.mode === 'edit' && this.form.get('id')?.value === note.id;
+    return this.displayAddNote() && this.mode() === 'edit' && this.form.get('id')?.value === note.id;
   }
 
   private updateFormGroup(note?: Note) {

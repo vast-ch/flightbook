@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -8,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'fb-archive-student-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-student-dialog.component.html',
   styleUrls: ['./archive-student-dialog.component.scss'],
   standalone: true,

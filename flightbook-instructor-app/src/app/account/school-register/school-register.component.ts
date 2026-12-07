@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { School } from 'src/app/shared/domain/school';
 
@@ -6,6 +6,7 @@ type Step = 1 | 2 | 3;
 
 @Component({
     selector: 'app-school-register',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './school-register.component.html',
     styleUrls: ['./school-register.component.scss'],
     standalone: false

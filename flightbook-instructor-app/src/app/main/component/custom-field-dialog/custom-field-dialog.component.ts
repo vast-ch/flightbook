@@ -1,10 +1,11 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
 import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CustomFieldDefinition } from 'src/app/shared/domain/school-config';
 
 @Component({
   selector: 'app-custom-field-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './custom-field-dialog.component.html',
   styleUrls: ['./custom-field-dialog.component.scss'],
   standalone: false

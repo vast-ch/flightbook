@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
@@ -12,6 +12,7 @@ import { EmailDialogComponent } from '../../component/email-dialog/email-dialog.
 
 @Component({
   selector: 'fb-team',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team.component.html',
   styleUrls: ['./team.component.scss'],
   standalone: false

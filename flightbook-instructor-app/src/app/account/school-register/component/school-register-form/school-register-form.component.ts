@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -7,6 +7,7 @@ import { School } from 'src/app/shared/domain/school';
 
 @Component({
     selector: 'fb-school-register-form',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './school-register-form.component.html',
     styleUrls: ['./school-register-form.component.scss'],
     standalone: false

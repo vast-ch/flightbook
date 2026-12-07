@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
 
 @Component({
     selector: 'app-start-rating',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './start-rating.component.html',
     styleUrls: ['./start-rating.component.scss'],
     standalone: false

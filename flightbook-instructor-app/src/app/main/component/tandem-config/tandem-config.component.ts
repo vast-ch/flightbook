@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
@@ -11,6 +11,7 @@ import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 
 @Component({
   selector: 'fb-tandem-config',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tandem-config.component.html',
   styleUrls: ['./tandem-config.component.scss'],
   standalone: false

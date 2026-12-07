@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
+import { ChangeDetectionStrategy, AfterViewInit, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { BehaviorSubject, finalize, firstValueFrom, Subject, Subscription as RxSubscription, takeUntil } from 'rxjs';
@@ -28,6 +28,7 @@ import { Subscription } from 'src/app/shared/domain/subscription';
 
 @Component({
     selector: 'app-appointments',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './appointments.component.html',
     styleUrls: ['./appointments.component.scss'],
     standalone: false

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AppointmentType } from 'src/app/shared/domain/appointment-type-dto';
@@ -6,6 +6,7 @@ import { User } from 'src/app/shared/domain/user';
 
 @Component({
     selector: 'app-appointment-type-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './appointment-type-dialog.component.html',
     styleUrls: ['./appointment-type-dialog.component.scss'],
     standalone: false

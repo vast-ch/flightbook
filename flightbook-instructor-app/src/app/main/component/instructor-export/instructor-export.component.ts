@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { School } from 'src/app/shared/domain/school';
@@ -11,6 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
     selector: 'fb-instructor-export',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './instructor-export.component.html',
     styleUrls: ['./instructor-export.component.scss'],
     standalone: false

@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from '../core/services/account.service';
@@ -10,6 +10,7 @@ import { InstructorExportComponent } from './component/instructor-export/instruc
 
 @Component({
     selector: 'app-main',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './main.component.html',
     styleUrls: ['./main.component.scss'],
     standalone: false

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { DeviceSizeService } from './core/services/device-size.service';
 import * as moment from 'moment';
@@ -6,6 +6,7 @@ import * as moment from 'moment';
  
 @Component({
     selector: 'app-root',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
     standalone: false

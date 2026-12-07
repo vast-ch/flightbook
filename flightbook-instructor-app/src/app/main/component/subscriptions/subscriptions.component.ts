@@ -1,10 +1,11 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Appointment } from 'src/app/shared/domain/appointment';
 import { Subscription } from 'src/app/shared/domain/subscription';
 
 @Component({
     selector: 'app-subscriptions',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './subscriptions.component.html',
     styleUrls: ['./subscriptions.component.scss'],
     standalone: false

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { AccountService } from '../../core/services/account.service';
 
@@ -15,6 +15,7 @@ interface PasswordForm {
 
 @Component({
   selector: 'app-password',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './password.component.html',
   styleUrls: ['./password.component.scss'],
   standalone: true,

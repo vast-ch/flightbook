@@ -1,4 +1,4 @@
-import { Component, forwardRef } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormGroup, FormBuilder, Validators, NG_VALIDATORS, Validator, AbstractControl, ValidationErrors } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -16,6 +16,7 @@ interface PhonePrefix {
 
 @Component({
   selector: 'app-phone-number',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './phone-number.component.html',
   styleUrls: ['./phone-number.component.scss'],
   standalone: true,
@@ -44,7 +45,7 @@ export class PhoneNumberComponent implements ControlValueAccessor, Validator {
   prefixes: PhonePrefix[];
   currentPattern: RegExp = /^[0-9\s]+$/;
 
-  constructor(private fb: FormBuilder, private translate: TranslateService) {
+  constructor(private fb: FormBuilder, private translate: TranslateService, private cdr: ChangeDetectorRef) {
     this.prefixes = [
       { name: this.translate.instant('country.switzerland'), prefix: '+41', pattern: /^[0-9]{2}\s[0-9]{3}\s[0-9]{2}\s[0-9]{2}$/, placeholder: '79 000 00 00' },
       { name: this.translate.instant('country.france'), prefix: '+33', pattern: /^[0-9\s]{9,15}$/, placeholder: '06 00 00 00 00' },
@@ -101,6 +102,8 @@ export class PhoneNumberComponent implements ControlValueAccessor, Validator {
         }, { emitEvent: false });
       }
     }
+    // Called by the parent's form, not from this template: the placeholder follows the prefix.
+    this.cdr.markForCheck();
   }
 
   registerOnChange(fn: any): void {
@@ -117,6 +120,7 @@ export class PhoneNumberComponent implements ControlValueAccessor, Validator {
     } else {
       this.phoneForm.enable();
     }
+    this.cdr.markForCheck();
   }
 
   getPlaceholder(): string {

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, Signal, SimpleChanges, ViewChild, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, Signal, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTable } from '@angular/material/table';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
@@ -21,6 +21,7 @@ import { ArchiveStudentDialogComponent } from '../archive-student-dialog/archive
 
 @Component({
   selector: 'fb-student-detail',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-detail.component.html',
   styleUrls: ['./student-detail.component.scss'],
   standalone: false
@@ -111,13 +112,13 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['student'] && changes['student'].currentValue) {
+    // The same student again is the page's refreshed statistics: flights, page and the
+    // open reject box stay as they are.
+    if (changes['student'] && changes['student'].currentValue && changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
       this.closeRejectCommentBox();
       // Another student: drop the previous one's data so it never shows under the new name.
-      if (changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
-        this.flights.set([]);
-        this.flightPagerEntity.set(new PagerEntity<Flight[]>);
-      }
+      this.flights.set([]);
+      this.flightPagerEntity.set(new PagerEntity<Flight[]>);
       this.loadStudentFLights(changes['student'].currentValue.id);
       this.loadEmergencyContact(changes['student'].currentValue.id);
     }

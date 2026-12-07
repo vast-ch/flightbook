@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -6,6 +6,7 @@ import { User } from 'src/app/shared/domain/user';
 
 @Component({
     selector: 'fb-user-register',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './user-register.component.html',
     styleUrls: ['./user-register.component.scss'],
     standalone: false

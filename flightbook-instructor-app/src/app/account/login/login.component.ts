@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, SimpleChanges, HostBinding, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, Input, Output, EventEmitter, SimpleChanges, HostBinding, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Router } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
@@ -11,6 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'fb-login',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
   standalone: false

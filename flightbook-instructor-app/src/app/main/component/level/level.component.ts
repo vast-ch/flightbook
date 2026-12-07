@@ -1,8 +1,9 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { Level } from 'src/app/shared/domain/level';
 
 @Component({
     selector: 'fb-level',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './level.component.html',
     styleUrl: './level.component.scss',
     standalone: false

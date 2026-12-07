@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatSidenavModule, MatSidenav } from '@angular/material/sidenav';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,6 +25,7 @@ import { forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'fb-tandem-pilots',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tandem-pilots.component.html',
   styleUrls: ['./tandem-pilots.component.scss'],
   standalone: true,

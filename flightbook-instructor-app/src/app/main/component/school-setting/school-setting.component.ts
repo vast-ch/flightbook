@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -9,6 +9,7 @@ import { availableStartPages, resolveStartPage, SchoolConfig, SchoolModule, Star
 
 @Component({
   selector: 'fb-school-setting',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-setting.component.html',
   styleUrl: './school-setting.component.scss',
   standalone: false

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
@@ -6,6 +6,7 @@ import { School } from 'src/app/shared/domain/school';
 
 @Component({
     selector: 'app-configuration',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './configuration.component.html',
     styleUrls: ['./configuration.component.scss'],
     standalone: false
