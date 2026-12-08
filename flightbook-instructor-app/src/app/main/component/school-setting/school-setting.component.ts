@@ -1,18 +1,26 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { MatSlideToggleChange } from '@angular/material/slide-toggle';
+import { MatSlideToggleChange, MatSlideToggle } from '@angular/material/slide-toggle';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
 import { School } from 'src/app/shared/domain/school';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { availableStartPages, resolveStartPage, SchoolConfig, SchoolModule, StartPage } from 'src/app/shared/domain/school-config';
+import { MatCard } from '@angular/material/card';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatSelect } from '@angular/material/select';
+import { MatOption } from '@angular/material/core';
+import { MatIcon } from '@angular/material/icon';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'fb-school-setting',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './school-setting.component.html',
-  styleUrl: './school-setting.component.scss',
-  standalone: false
+    selector: 'fb-school-setting',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './school-setting.component.html',
+    styleUrl: './school-setting.component.scss',
+    imports: [MatCard, MatSlideToggle, MatFormField, MatSelect, MatOption, MatIcon, MatLabel, ReactiveFormsModule, FormsModule, MatButton, TranslatePipe]
 })
 export class SchoolSettingComponent implements OnInit, OnDestroy {
   school = signal<School | undefined>(undefined);

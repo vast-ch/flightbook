@@ -1,20 +1,25 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSlideToggleChange } from '@angular/material/slide-toggle';
+import { MatSlideToggleChange, MatSlideToggle } from '@angular/material/slide-toggle';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
 import { CustomFieldDefinition } from 'src/app/shared/domain/school-config';
 import { School } from 'src/app/shared/domain/school';
 import { CustomFieldDialogComponent } from '../custom-field-dialog/custom-field-dialog.component';
-import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, moveItemInArray, CdkDropList, CdkDragHandle, CdkDrag } from '@angular/cdk/drag-drop';
+import { MatCard } from '@angular/material/card';
+import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'fb-tandem-config',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './tandem-config.component.html',
-  styleUrls: ['./tandem-config.component.scss'],
-  standalone: false
+    selector: 'fb-tandem-config',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './tandem-config.component.html',
+    styleUrls: ['./tandem-config.component.scss'],
+    imports: [MatCard, MatTable, CdkDropList, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, CdkDragHandle, MatTooltip, MatIcon, MatSlideToggle, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow, CdkDrag, TranslatePipe]
 })
 export class TandemConfigComponent implements OnInit, OnDestroy {
 

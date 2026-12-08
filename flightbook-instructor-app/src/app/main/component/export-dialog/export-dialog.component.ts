@@ -23,7 +23,6 @@ export interface ExportDialogResult {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './export-dialog.component.html',
   styleUrls: ['./export-dialog.component.scss'],
-  standalone: true,
   imports: [
     CommonModule,
     ReactiveFormsModule,

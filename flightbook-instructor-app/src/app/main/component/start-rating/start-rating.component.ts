@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'app-start-rating',
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './start-rating.component.html',
     styleUrls: ['./start-rating.component.scss'],
-    standalone: false
+    imports: [MatIcon, TranslatePipe]
 })
 export class StartRatingComponent implements OnInit, OnChanges {
 

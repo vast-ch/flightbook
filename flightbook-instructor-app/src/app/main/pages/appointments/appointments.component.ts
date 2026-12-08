@@ -17,21 +17,29 @@ import { TeamMember } from 'src/app/shared/domain/team-member';
 import { AppointmentFormDialogComponent } from '../../component/appointment-form-dialog/appointment-form-dialog.component';
 import { SubscriptionsComponent } from '../../component/subscriptions/subscriptions.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { TranslateService } from '@ngx-translate/core';
-import { DatePipe } from '@angular/common';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { DatePipe, NgClass, NgStyle } from '@angular/common';
 import { Calendar, CalendarOptions, EventClickArg } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import { FullCalendarComponent } from '@fullcalendar/angular';
+import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
 import interactionPlugin, { Draggable, EventReceiveArg } from '@fullcalendar/interaction';
 import moment from 'moment';
 import { Subscription } from 'src/app/shared/domain/subscription';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { MatButton } from '@angular/material/button';
+import { MatFormField } from '@angular/material/form-field';
+import { MatSelect, MatSelectTrigger } from '@angular/material/select';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { MatOption } from '@angular/material/core';
+import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
 
 @Component({
     selector: 'app-appointments',
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './appointments.component.html',
     styleUrls: ['./appointments.component.scss'],
-    standalone: false
+    imports: [MatTooltip, MatIcon, MatButton, MatFormField, MatSelect, ReactiveFormsModule, FormsModule, MatSelectTrigger, MatOption, MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, NgClass, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow, MatPaginator, NgStyle, FullCalendarModule, DatePipe, TranslatePipe]
 })
 export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
 

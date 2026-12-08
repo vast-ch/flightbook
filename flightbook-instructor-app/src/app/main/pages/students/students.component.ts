@@ -8,17 +8,24 @@ import { Student } from 'src/app/shared/domain/student';
 
 import { MatDialog } from '@angular/material/dialog';
 import { EmailDialogComponent } from '../../component/email-dialog/email-dialog.component';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { DeviceSizeService } from 'src/app/core/services/device-size.service';
-import { MatSidenav } from '@angular/material/sidenav';
+import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatSelect } from '@angular/material/select';
+import { MatOption } from '@angular/material/core';
+import { StudentDetailComponent } from '../../component/student-detail/student-detail.component';
+import { DatePipe } from '@angular/common';
 
 @Component({
     selector: 'fb-students',
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './students.component.html',
     styleUrls: ['./students.component.scss'],
-    standalone: false
+    imports: [MatSidenavContainer, MatSidenav, MatButton, MatIcon, MatFormField, MatLabel, MatSelect, MatOption, MatSidenavContent, StudentDetailComponent, DatePipe, TranslatePipe]
 })
 export class StudentsComponent implements OnInit, OnDestroy {
   school = signal<School | undefined>(undefined);

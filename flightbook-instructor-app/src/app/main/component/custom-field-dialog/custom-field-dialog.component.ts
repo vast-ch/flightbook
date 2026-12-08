@@ -1,14 +1,23 @@
 import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
-import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { MatDialogRef, MAT_DIALOG_DATA, MatDialogTitle, MatDialogContent, MatDialogActions } from '@angular/material/dialog';
 import { CustomFieldDefinition } from 'src/app/shared/domain/school-config';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatLabel, MatError } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSelect } from '@angular/material/select';
+import { MatOption } from '@angular/material/core';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatMiniFabButton, MatIconButton, MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'app-custom-field-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './custom-field-dialog.component.html',
-  styleUrls: ['./custom-field-dialog.component.scss'],
-  standalone: false
+    selector: 'app-custom-field-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './custom-field-dialog.component.html',
+    styleUrls: ['./custom-field-dialog.component.scss'],
+    imports: [MatDialogTitle, CdkScrollable, MatDialogContent, ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatError, MatSelect, MatOption, MatSlideToggle, MatMiniFabButton, MatIcon, MatIconButton, MatDialogActions, MatButton, TranslatePipe]
 })
 export class CustomFieldDialogComponent implements OnInit {
 

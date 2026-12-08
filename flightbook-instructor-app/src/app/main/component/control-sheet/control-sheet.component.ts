@@ -2,6 +2,13 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { ControlSheet } from 'src/app/shared/domain/control-sheet';
 import moment from 'moment';
+import { MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription } from '@angular/material/expansion';
+import { MatIcon } from '@angular/material/icon';
+import { StartRatingComponent } from '../start-rating/start-rating.component';
+import { MatButton } from '@angular/material/button';
+import { MatDatepickerInput, MatDatepicker } from '@angular/material/datepicker';
+import { DatePipe, KeyValuePipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 type RatingSection = { [key: string]: number | undefined };
 
@@ -10,7 +17,7 @@ type RatingSection = { [key: string]: number | undefined };
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './control-sheet.component.html',
     styleUrls: ['./control-sheet.component.scss'],
-    standalone: false
+    imports: [MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatIcon, MatExpansionPanelDescription, StartRatingComponent, MatButton, MatDatepickerInput, MatDatepicker, DatePipe, KeyValuePipe, TranslatePipe]
 })
 export class ControlSheetComponent implements OnInit {
   @Input()

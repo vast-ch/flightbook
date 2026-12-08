@@ -3,9 +3,12 @@ import { FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, Valid
 import { AccountService } from '../../core/services/account.service';
 
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { SharedModule } from 'src/app/shared/shared.module';
+import { MatError, MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
+import { MatInput } from '@angular/material/input';
+import { MatButton, MatIconButton } from '@angular/material/button';
 
 interface PasswordForm {
   oldPassword: FormControl<string>;
@@ -18,12 +21,21 @@ interface PasswordForm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './password.component.html',
   styleUrls: ['./password.component.scss'],
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     TranslateModule,
-    SharedModule
-]
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatSuffix,
+    MatError,
+    MatIcon,
+    MatButton,
+    MatIconButton
+  ]
 })
 export class PasswordComponent implements OnInit {
   passwordForm: FormGroup<PasswordForm>;

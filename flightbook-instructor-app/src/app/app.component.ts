@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { DeviceSizeService } from './core/services/device-size.service';
 import * as moment from 'moment';
+import { RouterOutlet } from '@angular/router';
 // import 'moment/locale/de'
  
 @Component({
@@ -9,7 +10,7 @@ import * as moment from 'moment';
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
-    standalone: false
+    imports: [RouterOutlet]
 })
 export class AppComponent {
 

@@ -19,7 +19,6 @@ interface PhonePrefix {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './phone-number.component.html',
   styleUrls: ['./phone-number.component.scss'],
-  standalone: true,
   imports: [
     MatFormFieldModule,
     MatSelectModule,

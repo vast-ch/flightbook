@@ -28,7 +28,6 @@ import { forkJoin, of } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tandem-pilots.component.html',
   styleUrls: ['./tandem-pilots.component.scss'],
-  standalone: true,
   imports: [
     CommonModule,
     MatSidenavModule,

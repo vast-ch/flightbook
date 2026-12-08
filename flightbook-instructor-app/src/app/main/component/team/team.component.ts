@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { finalize, firstValueFrom, Subject, Subscription, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
@@ -9,13 +9,16 @@ import { School } from 'src/app/shared/domain/school';
 import { TeamMember } from 'src/app/shared/domain/team-member';
 import { User } from 'src/app/shared/domain/user';
 import { EmailDialogComponent } from '../../component/email-dialog/email-dialog.component';
+import { MatCard } from '@angular/material/card';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
 
 @Component({
-  selector: 'fb-team',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './team.component.html',
-  styleUrls: ['./team.component.scss'],
-  standalone: false
+    selector: 'fb-team',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './team.component.html',
+    styleUrls: ['./team.component.scss'],
+    imports: [MatCard, MatTooltip, MatIcon, TranslatePipe]
 })
 export class TeamComponent implements OnInit, OnDestroy {
   school?: School;

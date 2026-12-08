@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSlideToggleChange } from '@angular/material/slide-toggle';
-import { TranslateService } from '@ngx-translate/core';
+import { MatSlideToggleChange, MatSlideToggle } from '@angular/material/slide-toggle';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { finalize, firstValueFrom, Subject, Subscription, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
@@ -9,13 +9,17 @@ import { AppointmentType } from 'src/app/shared/domain/appointment-type-dto';
 import { School } from 'src/app/shared/domain/school';
 import { AppointmentTypeDialogComponent } from '../appointment-type-dialog/appointment-type-dialog.component';
 import { TeamMember } from 'src/app/shared/domain/team-member';
+import { MatCard } from '@angular/material/card';
+import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
 
 @Component({
-  selector: 'fb-appointment-type',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './appointment-type.component.html',
-  styleUrls: ['./appointment-type.component.scss'],
-  standalone: false
+    selector: 'fb-appointment-type',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './appointment-type.component.html',
+    styleUrls: ['./appointment-type.component.scss'],
+    imports: [MatCard, MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatTooltip, MatSlideToggle, MatIcon, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow, TranslatePipe]
 })
 export class AppointmentTypeComponent implements OnInit, OnDestroy {
 

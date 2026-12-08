@@ -8,8 +8,8 @@ describe('StartRatingComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ StartRatingComponent ]
-    })
+    imports: [StartRatingComponent]
+})
     .compileComponents();
 
     fixture = TestBed.createComponent(StartRatingComponent);

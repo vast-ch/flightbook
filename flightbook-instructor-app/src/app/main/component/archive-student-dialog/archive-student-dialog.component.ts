@@ -11,7 +11,6 @@ import { FormsModule } from '@angular/forms';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-student-dialog.component.html',
   styleUrls: ['./archive-student-dialog.component.scss'],
-  standalone: true,
   imports: [
     CommonModule,
     FormsModule,

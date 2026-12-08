@@ -22,7 +22,6 @@ export interface PaymentDialogResult {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-form-dialog.component.html',
   styleUrls: ['./payment-form-dialog.component.scss'],
-  standalone: true,
   imports: [
     CommonModule,
     MatDialogModule,

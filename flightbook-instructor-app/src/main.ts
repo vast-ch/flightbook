@@ -1,20 +1,13 @@
-import { enableProdMode, provideCheckNoChangesConfig, provideZonelessChangeDetection } from '@angular/core';
-import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
+import { enableProdMode } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
 
-import { AppModule } from './app/app.module';
+import { AppComponent } from './app/app.component';
+import { appConfig } from './app/app.config';
 import { environment } from './environments/environment';
 
 if (environment.production) {
   enableProdMode();
 }
 
-platformBrowserDynamic().bootstrapModule(AppModule, {
-  applicationProviders: [
-    provideZonelessChangeDetection(),
-    // Dev mode only (a no-op in production builds): after every change detection,
-    // check every component again, OnPush ones included, so a value changed
-    // without notifying Angular throws NG0100 instead of just showing stale.
-    provideCheckNoChangesConfig({ exhaustive: true }),
-  ],
-})
+bootstrapApplication(AppComponent, appConfig)
   .catch(err => console.error(err));

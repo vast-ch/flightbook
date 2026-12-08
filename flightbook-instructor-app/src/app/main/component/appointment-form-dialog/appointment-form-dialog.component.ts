@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { ThemePalette } from '@angular/material/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSelectChange } from '@angular/material/select';
+import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { ThemePalette, MatOption } from '@angular/material/core';
+import { MatDialogRef, MAT_DIALOG_DATA, MatDialogTitle, MatDialogContent, MatDialogActions } from '@angular/material/dialog';
+import { MatSelectChange, MatSelect } from '@angular/material/select';
 import { Appointment } from 'src/app/shared/domain/appointment';
 import { AppointmentType } from 'src/app/shared/domain/appointment-type-dto';
 import { State } from 'src/app/shared/domain/state';
@@ -13,15 +13,22 @@ import { User } from 'src/app/shared/domain/user';
 import { AppointmentsComponent } from '../../pages/appointments/appointments.component';
 import { GuestSubscription } from 'src/app/shared/domain/guest-subscription';
 import moment from 'moment';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, Observable, skip, startWith } from 'rxjs';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { MatButton } from '@angular/material/button';
 
 @Component({
-  selector: 'app-appointment-form-dialog',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './appointment-form-dialog.component.html',
-  styleUrls: ['./appointment-form-dialog.component.scss'],
-  standalone: false
+    selector: 'app-appointment-form-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './appointment-form-dialog.component.html',
+    styleUrls: ['./appointment-form-dialog.component.scss'],
+    imports: [MatDialogTitle, CdkScrollable, MatDialogContent, ReactiveFormsModule, MatFormField, MatLabel, MatSelect, MatOption, MatInput, MatDatepickerInput, MatDatepickerToggle, MatSuffix, MatDatepicker, MatTooltip, MatIcon, MatDialogActions, MatButton, TranslatePipe]
 })
 export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked {
 

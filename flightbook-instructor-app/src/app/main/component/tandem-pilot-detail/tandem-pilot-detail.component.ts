@@ -30,7 +30,6 @@ import { ExportTandemDataService } from 'src/app/core/services/export-tandem-dat
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tandem-pilot-detail.component.html',
   styleUrls: ['./tandem-pilot-detail.component.scss'],
-  standalone: true,
   imports: [
     CommonModule,
     MatButtonModule,

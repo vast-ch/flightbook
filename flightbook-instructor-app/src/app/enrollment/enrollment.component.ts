@@ -1,11 +1,17 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { AccountService } from '../core/services/account.service';
 import { EnrollmentService } from '../core/services/enrollment.service';
 import { Enrollment } from '../shared/domain/enrollment';
 import { EnrollmentType } from '../shared/domain/enrollmentType';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { LoginComponent } from '../account/login/login.component';
+import { UserRegisterComponent } from '../account/user-register/user-register.component';
+import { MatButton } from '@angular/material/button';
+import { UpperCasePipe } from '@angular/common';
 
 type StepKey = 'account' | 'payment' | 'accept' | 'done';
 
@@ -15,7 +21,7 @@ type StepKey = 'account' | 'payment' | 'accept' | 'done';
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './enrollment.component.html',
     styleUrls: ['./enrollment.component.scss'],
-    standalone: false
+    imports: [MatIcon, MatProgressSpinner, LoginComponent, UserRegisterComponent, MatButton, UpperCasePipe, TranslatePipe]
 })
 export class EnrollmentComponent implements OnDestroy {
   unsubscribe$ = new Subject<void>();

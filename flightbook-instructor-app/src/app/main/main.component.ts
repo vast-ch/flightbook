@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLinkActive, RouterLink, RouterOutlet } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from '../core/services/account.service';
 import { School } from '../shared/domain/school';
@@ -7,13 +7,19 @@ import { User } from '../shared/domain/user';
 import { MatDialog } from '@angular/material/dialog';
 import { PasswordComponent } from '../account/password/password.component';
 import { InstructorExportComponent } from './component/instructor-export/instructor-export.component';
+import { MatToolbar } from '@angular/material/toolbar';
+import { MatIcon } from '@angular/material/icon';
+import { MatMenuTrigger, MatMenu, MatMenuItem } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatSidenavContainer, MatSidenav, MatSidenavContent } from '@angular/material/sidenav';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'app-main',
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './main.component.html',
     styleUrls: ['./main.component.scss'],
-    standalone: false
+    imports: [MatToolbar, MatIcon, RouterLinkActive, RouterLink, MatMenuTrigger, MatTooltip, MatMenu, MatMenuItem, MatSidenavContainer, MatSidenav, MatSidenavContent, RouterOutlet, TranslatePipe]
 })
 export class MainComponent implements OnInit {
 

@@ -8,8 +8,8 @@ describe('StudentNoteComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ StudentNoteComponent ]
-    })
+    imports: [StudentNoteComponent]
+})
     .compileComponents();
 
     fixture = TestBed.createComponent(StudentNoteComponent);

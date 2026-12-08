@@ -12,7 +12,6 @@ import { CommonModule } from '@angular/common';
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './email-dialog.component.html',
     styleUrls: ['./email-dialog.component.scss'],
-    standalone: true,
     imports: [
       CommonModule,
       ReactiveFormsModule,
