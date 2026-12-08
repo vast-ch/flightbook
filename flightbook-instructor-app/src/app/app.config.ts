@@ -1,18 +1,16 @@
 import { ApplicationConfig, provideCheckNoChangesConfig, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
-import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { HttpAuthInterceptor } from './core/interceptor/auth.interceptor';
 import { HttpErrorInterceptor } from './core/interceptor/error.interceptor';
-import { MatPaginationIntlService } from './core/services/mat-pagination-intl.service';
 import { CUSTOM_DATE_FORMATS, CustomDateAdapter } from './shared/date-adapter';
 
 export const appConfig: ApplicationConfig = {
@@ -24,7 +22,7 @@ export const appConfig: ApplicationConfig = {
     provideCheckNoChangesConfig({ exhaustive: true }),
     provideRouter(routes),
     provideAnimations(),
-    provideHttpClient(withInterceptorsFromDi()),
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
     { provide: HTTP_INTERCEPTORS, useClass: HttpAuthInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: HttpErrorInterceptor, multi: true },
     // One TranslateService for the whole app, with the HTTP loader: the lazy modules used to
@@ -35,9 +33,9 @@ export const appConfig: ApplicationConfig = {
     }),
     DatePipe,
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
-    // Formerly SharedModule's providers, which every lazy module imported.
+    // Formerly SharedModule's providers, which every lazy module imported. App-wide, not on the
+    // routes: dialogs are created from the root injector. (The paginator labels are on the main route.)
     { provide: MAT_DATE_FORMATS, useValue: CUSTOM_DATE_FORMATS },
-    { provide: DateAdapter, useClass: CustomDateAdapter, deps: [MAT_DATE_LOCALE, MAT_DATE_FORMATS] },
-    { provide: MatPaginatorIntl, useClass: MatPaginationIntlService }
+    { provide: DateAdapter, useClass: CustomDateAdapter, deps: [MAT_DATE_LOCALE, MAT_DATE_FORMATS] }
   ]
 };
