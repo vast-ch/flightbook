@@ -120,7 +120,7 @@ export class EnrollmentComponent implements OnDestroy {
   }
 
   get currentLang(): string {
-    return this.translate.currentLang || this.translate.defaultLang;
+    return this.translate.currentLang() || this.translate.fallbackLang() || 'de';
   }
 
   isDone(index: number): boolean {

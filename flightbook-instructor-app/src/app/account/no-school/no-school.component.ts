@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { MatIcon } from '@angular/material/icon';
@@ -9,7 +9,7 @@ import { MatIcon } from '@angular/material/icon';
 @Component({
   selector: 'app-no-school',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, TranslateModule, RouterLink],
+  imports: [MatIcon, TranslatePipe, RouterLink],
   templateUrl: './no-school.component.html',
   styleUrl: './no-school.component.scss'
 })

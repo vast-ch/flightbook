@@ -37,11 +37,11 @@ export class SchoolRegisterComponent {
     private translate: TranslateService
   ) {
     this.school = new School();
-    this.school.language = this.translate.currentLang;
+    this.school.language = this.translate.getCurrentLang() ?? undefined;
   }
 
   get currentLang(): string {
-    return this.translate.currentLang || this.translate.defaultLang;
+    return this.translate.currentLang() || this.translate.fallbackLang() || 'de';
   }
 
   isDone(n: Step): boolean {

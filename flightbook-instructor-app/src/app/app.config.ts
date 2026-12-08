@@ -1,23 +1,19 @@
 import { ApplicationConfig, provideCheckNoChangesConfig, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { HttpClient, HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
-import { provideTranslateService, TranslateLoader } from '@ngx-translate/core';
-import { TranslateHttpLoader } from '@ngx-translate/http-loader';
+import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { HttpAuthInterceptor } from './core/interceptor/auth.interceptor';
 import { HttpErrorInterceptor } from './core/interceptor/error.interceptor';
 import { MatPaginationIntlService } from './core/services/mat-pagination-intl.service';
 import { CUSTOM_DATE_FORMATS, CustomDateAdapter } from './shared/date-adapter';
-
-export function createTranslateLoader(http: HttpClient) {
-  return new TranslateHttpLoader(http, './assets/i18n/', '.json?v=' + Date.now());
-}
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -34,11 +30,8 @@ export const appConfig: ApplicationConfig = {
     // One TranslateService for the whole app, with the HTTP loader: the lazy modules used to
     // create their own, and the ones without a loader could not load a language.
     provideTranslateService({
-      loader: {
-        provide: TranslateLoader,
-        useFactory: createTranslateLoader,
-        deps: [HttpClient]
-      }
+      // The timestamp keeps the browser from serving an old copy of the texts after a release.
+      loader: provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json?v=' + Date.now() })
     }),
     DatePipe,
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },

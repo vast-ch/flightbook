@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface ExportDialogData {
   title: string;
@@ -32,7 +32,7 @@ export interface ExportDialogResult {
     MatInputModule,
     MatDatepickerModule,
     MatNativeDateModule,
-    TranslateModule
+    TranslatePipe
   ]
 })
 export class ExportDialogComponent {

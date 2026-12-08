@@ -5,7 +5,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 
 import { ReactiveFormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 interface PhonePrefix {
   name: string;
@@ -24,7 +24,7 @@ interface PhonePrefix {
     MatSelectModule,
     MatInputModule,
     ReactiveFormsModule,
-    TranslateModule
+    TranslatePipe
 ],
   providers: [
     {

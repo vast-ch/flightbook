@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TandemPilot } from 'src/app/shared/domain/tandem-pilot';
 import { School } from 'src/app/shared/domain/school';
 import { Flight } from 'src/app/shared/domain/flight';
@@ -42,7 +42,7 @@ import { ExportTandemDataService } from 'src/app/core/services/export-tandem-dat
     MatInputModule,
     MatDialogModule,
     FormsModule,
-    TranslateModule
+    TranslatePipe
   ],
   providers: [DatePipe]
 })

@@ -17,7 +17,7 @@ export class AppComponent {
   constructor(private translate: TranslateService, private devicesSizeService: DeviceSizeService) {
     const defaultLang = 'de';
     this.translate.addLangs(['de', 'fr']);
-    this.translate.setDefaultLang(defaultLang);
+    this.translate.setFallbackLang(defaultLang);
     const browserLang = localStorage.getItem('language') || navigator.language.split('-')[0];
     if (this.translate.getLangs().includes(browserLang)) {
       this.translate.use(browserLang);

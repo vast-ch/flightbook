@@ -14,7 +14,7 @@ export class MatPaginationIntlService extends MatPaginatorIntl {
     super();
 
     // React whenever the language is changed
-    this.translateService.onLangChange.subscribe((_event: Event) => {
+    this.translateService.onLangChange.subscribe(() => {
       this.translateLabels();
     });
 

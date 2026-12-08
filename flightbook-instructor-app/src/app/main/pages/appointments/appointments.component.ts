@@ -102,7 +102,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
     this.currentAppointmentFilter = this.schoolService.filter;
     this.showAdvancedFilters = !!this.currentAppointmentFilter.instructorId;
     this.datePipe = new DatePipe('en-US');
-    this.calendarOptions.locale = this.translate.currentLang;
+    this.calendarOptions.locale = this.translate.getCurrentLang() ?? undefined;
     this.calendarOptions.buttonText = {
       today: this.translate.instant('fullcalendar.today')
     };
@@ -329,7 +329,7 @@ export class AppointmentsComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!date) {
       return '';
     }
-    const lang = this.translate.currentLang || this.translate.defaultLang || 'de';
+    const lang = this.translate.getCurrentLang() || this.translate.getFallbackLang() || 'de';
     const key = `${lang}-${part}`;
     let formatter = this.dateFormatters.get(key);
     if (!formatter) {

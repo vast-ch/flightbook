@@ -4,7 +4,7 @@ import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -19,7 +19,7 @@ import { CommonModule } from '@angular/common';
       MatFormFieldModule,
       MatInputModule,
       MatButtonModule,
-      TranslateModule
+      TranslatePipe
     ]
 })
 export class EmailDialogComponent implements OnInit {

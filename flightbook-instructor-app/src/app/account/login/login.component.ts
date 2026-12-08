@@ -97,7 +97,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   get currentLang(): string {
-    return this.translate.currentLang || this.translate.defaultLang;
+    return this.translate.currentLang() || this.translate.fallbackLang() || 'de';
   }
 
   togglePassword() {
