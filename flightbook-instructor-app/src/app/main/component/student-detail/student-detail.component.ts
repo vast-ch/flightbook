@@ -1,10 +1,10 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, Signal, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, Signal, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
-import { MatTable } from '@angular/material/table';
-import { MatSlideToggleChange } from '@angular/material/slide-toggle';
+import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
+import { MatSlideToggleChange, MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { finalize, firstValueFrom, Subject, Subscription, takeUntil } from 'rxjs';
 import { DeviceSizeService } from 'src/app/core/services/device-size.service';
 import { PdfExportService } from 'src/app/core/services/pdf-export.service';
@@ -18,12 +18,23 @@ import { PagerEntity } from 'src/app/shared/domain/pagerEntity';
 import { School } from 'src/app/shared/domain/school';
 import { Student } from 'src/app/shared/domain/student';
 import { ArchiveStudentDialogComponent } from '../archive-student-dialog/archive-student-dialog.component';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatCard } from '@angular/material/card';
+import { LevelComponent } from '../level/level.component';
+import { ControlSheetComponent } from '../control-sheet/control-sheet.component';
+import { StudentNoteComponent } from '../student-note/student-note.component';
+import { MatTooltip } from '@angular/material/tooltip';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { NgClass, DatePipe } from '@angular/common';
+import { HoursFormatPipe } from '../../../shared/pipes/hours-format/hours-format.pipe';
 
 @Component({
-  selector: 'fb-student-detail',
-  templateUrl: './student-detail.component.html',
-  styleUrls: ['./student-detail.component.scss'],
-  standalone: false
+    selector: 'fb-student-detail',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './student-detail.component.html',
+    styleUrls: ['./student-detail.component.scss'],
+    imports: [MatIconButton, MatIcon, MatSlideToggle, MatCard, LevelComponent, ControlSheetComponent, StudentNoteComponent, MatTooltip, MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, ReactiveFormsModule, FormsModule, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow, NgClass, MatPaginator, DatePipe, TranslatePipe, HoursFormatPipe]
 })
 export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
   @Input()
@@ -36,8 +47,8 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
   @Input()
   loading = false;
 
-  flightsLoading = false;
-  emergencyLoading = false;
+  flightsLoading = signal(false);
+  emergencyLoading = signal(false);
   /** Placeholder rows for the flights table skeleton. */
   readonly skeletonFlightRows = [0, 1, 2, 3, 4];
   readonly skeletonTiles = [0, 1, 2, 3, 4, 5];
@@ -49,12 +60,12 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
   @Output() removeUserButtonClick = new EventEmitter();
   @Output() validateFlightsButtonClick = new EventEmitter();
 
-  flights: Flight[];
-  flightPagerEntity = new PagerEntity<Flight[]>;
+  flights = signal<Flight[]>([]);
+  flightPagerEntity = signal(new PagerEntity<Flight[]>);
   @ViewChild('paginator') paginator: MatPaginator | undefined;
 
   displayedColumns: string[] = ['nb', 'date', 'start', 'landing', 'glider', 'time', 'km', 'description', 'instructor', 'alone'];
-  emergencyContact: EmergencyContact = new EmergencyContact();
+  emergencyContact = signal(new EmergencyContact());
   @ViewChild('table') table: MatTable<Flight> | undefined;
   unsubscribe$ = new Subject<void>();
 
@@ -76,10 +87,9 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
     private pdfExportService: PdfExportService,
     private pdfOpenService: PdfOpenService,
     private snackBar: MatSnackBar,
-    private dialog: MatDialog
-  ) {
-    this.flights = [];
-  }
+    private dialog: MatDialog,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   ngOnInit(): void { }
 
@@ -112,13 +122,13 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['student'] && changes['student'].currentValue) {
+    // The same student again is the page's refreshed statistics: flights, page and the
+    // open reject box stay as they are.
+    if (changes['student'] && changes['student'].currentValue && changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
       this.closeRejectCommentBox();
       // Another student: drop the previous one's data so it never shows under the new name.
-      if (changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
-        this.flights = [];
-        this.flightPagerEntity = new PagerEntity<Flight[]>;
-      }
+      this.flights.set([]);
+      this.flightPagerEntity.set(new PagerEntity<Flight[]>);
       this.loadStudentFLights(changes['student'].currentValue.id);
       this.loadEmergencyContact(changes['student'].currentValue.id);
     }
@@ -150,27 +160,27 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
 
     // The newest request wins, so a fast student switch can't show an older student's flights.
     this.flightsSubscription?.unsubscribe();
-    this.flightsLoading = true;
+    this.flightsLoading.set(true);
     this.flightsSubscription = this.studentService.getFlightsByStudentId({ limit, offset }, studentId).pipe(
       takeUntil(this.unsubscribe$),
-      finalize(() => this.flightsLoading = false)
+      finalize(() => this.flightsLoading.set(false))
     ).subscribe((pagerEntity: PagerEntity<Flight[]>) => {
-      this.flightPagerEntity = pagerEntity;
-      this.flights = pagerEntity.entity ?? [];
+      this.flightPagerEntity.set(pagerEntity);
+      this.flights.set(pagerEntity.entity ?? []);
     });
   }
 
   private loadEmergencyContact(studentId: number) {
     this.emergencySubscription?.unsubscribe();
     // Reset first: a student without a contact must not keep showing the previous student's.
-    this.emergencyContact = new EmergencyContact();
-    this.emergencyLoading = true;
+    this.emergencyContact.set(new EmergencyContact());
+    this.emergencyLoading.set(true);
     this.emergencySubscription = this.studentService.getEmergencyContactsByStudentId(studentId).pipe(
       takeUntil(this.unsubscribe$),
-      finalize(() => this.emergencyLoading = false)
+      finalize(() => this.emergencyLoading.set(false))
     ).subscribe((emergencyContacts: EmergencyContact[]) => {
       if (emergencyContacts?.length > 0) {
-        this.emergencyContact = emergencyContacts[0];
+        this.emergencyContact.set(emergencyContacts[0]);
       }
     });
   }
@@ -180,7 +190,7 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
     let offset = event.pageIndex * event.pageSize;
     if (this.student?.id) {
       // The table shows the skeleton rows until the new page arrives.
-      this.flights = [];
+      this.flights.set([]);
       this.loadStudentFLights(this.student?.id, offset, event.pageSize);
     }
   }
@@ -191,6 +201,7 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
     }
     this.studentService.postControlSheetByStudentId(this.student?.id, controlSheet).pipe(takeUntil(this.unsubscribe$)).subscribe((controlSheet: ControlSheet) => {
       this.student!.controlSheet = controlSheet;
+      this.cdr.markForCheck();
     });
   }
 
@@ -225,7 +236,7 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    if (this.flights.length == 0) {
+    if (this.flights().length == 0) {
       this.snackBar.open(this.translate.instant('message.noFlight'), this.translate.instant('buttons.done'), {
         horizontalPosition: 'center',
         verticalPosition: 'top',
@@ -255,6 +266,7 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
       } else if (this.student?.statistic?.nbFlightsAlone) {
         this.student!.statistic!.nbFlightsAlone--;
       }
+      this.cdr.markForCheck();
       
       this.snackBar.open(this.translate.instant('message.changeSaved'), this.translate.instant('buttons.done'), {
         horizontalPosition: 'center',
@@ -303,6 +315,7 @@ export class StudentDetailComponent implements OnInit, OnChanges, OnDestroy {
   private changeValidationValue(flight: Flight) {
     this.studentService.validateFlightSchoolIdAndStudentId(this.student?.id!, this.school?.id!, flight).pipe(takeUntil(this.unsubscribe$)).subscribe((updatedFlight: Flight) => {
       flight.validation = updatedFlight.validation;
+      this.cdr.markForCheck();
       this.snackBar.open(this.translate.instant('message.changeSaved'), this.translate.instant('buttons.done'), {
         horizontalPosition: 'center',
         verticalPosition: 'top',

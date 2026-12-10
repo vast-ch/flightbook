@@ -5,9 +5,11 @@
 //   given in the browser: connected, two calendars, choosing one,
 //   disconnecting).
 // - team: the members, four per page, inviting one, removing one (after
-//   cancelling once), who can't be removed and why.
-// - appointment types: adding, renaming, the colour, archiving.
-// - tandem fields: editing a field, disabling one, reordering them by drag.
+//   cancelling once), who can't be removed and why, an invitation cancelled.
+// - appointment types: adding, renaming, the colour, archiving, an edit
+//   cancelled.
+// - tandem fields: editing a field, disabling one, reordering them by drag,
+//   a new choice field with options added and removed, cancelled.
 // - switching schools (as the co-instructor, who also owns a second school):
 //   every card, the menu and the students page follow the chosen school.
 //
@@ -238,6 +240,14 @@ test('team: four per page, invite a member, remove one, who cannot be removed', 
     await shot('3-removed');
   });
 
+  await test.step('invite a member, cancelled: nothing is sent', async () => {
+    await team(page).getByRole('button', { name: 'Mitglied hinzufügen' }).click();
+    await dialog(page).locator('input[formcontrolname="email"]').fill(INVITED);
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
+    expect(psql(`select count(*) from data.enrollment where email = '${INVITED}'`)).toBe('0');
+  });
+
   await test.step('invite a member: someone already in the team is refused', async () => {
     await team(page).getByRole('button', { name: 'Mitglied hinzufügen' }).click();
     await expect(dialog(page).getByRole('heading', { name: 'Mitglied hinzufügen' })).toBeVisible();
@@ -303,6 +313,16 @@ test('appointment types: add, rename, colour, archive', async ({ page, consoleEr
     expect(dbType().name).toBe(TYPE.renamed);
   });
 
+  await test.step('an edit cancelled: the type keeps its name', async () => {
+    await typeRow(page, TYPE.renamed).getByRole('button', { name: `${TYPE.renamed} ändern` }).click();
+    await dialog(page).locator('input[formcontrolname="name"]').fill('Verworfen');
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(typeRow(page, TYPE.renamed)).toBeVisible();
+    await expect(typeRow(page, 'Verworfen')).toHaveCount(0);
+    expect(dbType().name).toBe(TYPE.renamed);
+  });
+
   await test.step('change its colour', async () => {
     const saved = page.waitForResponse(TYPES_PUT);
     await typeRow(page, TYPE.renamed).getByLabel(`Farbe von ${TYPE.renamed}`).fill(TYPE.color);
@@ -359,6 +379,27 @@ test('tandem fields: edit, disable, reorder by drag', async ({ page, consoleErro
     await expect(d).toBeHidden();
     await expect(fieldLabels(page)).toHaveText([WEIGHT.label, TICKET_RENAMED, VOUCHER.label]);
     expect(storedFields()[1]).toMatchObject({ key: TICKET.key, label: TICKET_RENAMED, required: true });
+  });
+
+  await test.step('a new choice field, options added and one removed, then cancelled: nothing added', async () => {
+    await fields(page).getByRole('button', { name: 'Feld hinzufügen' }).click();
+    const d = dialog(page);
+    await expect(d.getByRole('heading', { name: 'Feld hinzufügen' })).toBeVisible();
+    await d.locator('input[formcontrolname="label"]').fill('Zahlungsart');
+    await choose(page, d.locator('mat-select[formcontrolname="type"]'), 'Auswahl');
+    const options = d.locator('.fb-option-item input');
+    await options.nth(0).fill('Kasse');
+    await d.getByRole('button', { name: 'Option hinzufügen' }).click();
+    await expect(options).toHaveCount(2);
+    await options.nth(1).fill('Online');
+    await d.getByRole('button', { name: 'Option 1 entfernen' }).click();
+    await expect(options).toHaveCount(1);
+    await expect(options.nth(0)).toHaveValue('Online');
+    await expect(d.getByRole('button', { name: 'Option 1 entfernen' })).toBeDisabled(); // one option is the least
+    await d.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(d).toBeHidden();
+    await expect(fieldLabels(page)).toHaveText([WEIGHT.label, TICKET_RENAMED, VOUCHER.label]);
+    expect(storedFields()).toHaveLength(3);
   });
 
   await test.step('disable a field', async () => {

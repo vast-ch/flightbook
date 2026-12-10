@@ -1,19 +1,25 @@
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, SimpleChanges, HostBinding } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, Input, Output, EventEmitter, SimpleChanges, HostBinding, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Router } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
 import { AccountService } from '../../core/services/account.service';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { TranslateService } from '@ngx-translate/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { MatDialog } from '@angular/material/dialog';
 import { EmailDialogComponent } from 'src/app/main/component/email-dialog/email-dialog.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatIcon } from '@angular/material/icon';
+import { MatFormField, MatLabel, MatSuffix, MatError } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatButton } from '@angular/material/button';
 
 @Component({
-  selector: 'fb-login',
-  templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss'],
-  standalone: false
+    selector: 'fb-login',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './login.component.html',
+    styleUrls: ['./login.component.scss'],
+    imports: [ReactiveFormsModule, MatIcon, MatFormField, MatLabel, MatInput, MatSuffix, MatError, MatTooltip, MatButton, TranslatePipe]
 })
 export class LoginComponent implements OnInit, OnDestroy {
   /** Only true on the /login route; embedded in the enrollment and school-register steppers it
@@ -27,7 +33,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   unsubscribe$ = new Subject<void>();
 
   form: UntypedFormGroup;
-  loginInvalid = false;
+  loginInvalid = signal(false);
   showPassword = false;
   readonly languages = ['de', 'fr'];
 
@@ -64,7 +70,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   async onSubmit(): Promise<void> {
-    this.loginInvalid = false;
+    this.loginInvalid.set(false);
     if (this.form.valid) {
       const loginData = {
         email: this.form.get('email')?.value,
@@ -82,7 +88,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         },
         error: async (error: any) => {
           if (error.status === 401) {
-            this.loginInvalid = true;
+            this.loginInvalid.set(true);
           }
           this.loginEvent.emit(false);
         }
@@ -91,7 +97,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   get currentLang(): string {
-    return this.translate.currentLang || this.translate.defaultLang;
+    return this.translate.currentLang() || this.translate.fallbackLang() || 'de';
   }
 
   togglePassword() {

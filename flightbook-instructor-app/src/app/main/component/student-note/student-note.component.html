@@ -1,5 +1,5 @@
 <div class="fb-note-list">
-  @if (displayAddNote && mode === 'new') {
+  @if (displayAddNote() && mode() === 'new') {
     <div class="fb-note-row fb-note-row--editing" [formGroup]="form">
       <div class="fb-note-row__edit-fields">
         <mat-form-field class="fb-note-field fb-note-field--date" appearance="outline">
@@ -21,7 +21,7 @@
     </div>
   }
 
-  @for (note of notes; track note; let last = $last) {
+  @for (note of notes(); track note; let last = $last) {
     @if (isEditingNote(note)) {
       <div class="fb-note-row fb-note-row--editing" [formGroup]="form">
         <div class="fb-note-row__edit-fields">
@@ -66,7 +66,7 @@
       </div>
     }
   } @empty {
-    @if (loading) {
+    @if (loading()) {
       <div aria-busy="true">
         <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
         @for (row of [0, 1, 2]; track row) {
@@ -77,7 +77,7 @@
           </div>
         }
       </div>
-    } @else if (!(displayAddNote && mode === 'new')) {
+    } @else if (!(displayAddNote() && mode() === 'new')) {
       <div class="fb-empty-state">
         <mat-icon aria-hidden="true">sticky_note_2</mat-icon>
         <span>{{ 'studentNote.noNotes' | translate }}</span>
@@ -86,7 +86,7 @@
   }
 </div>
 <!-- No pager without notes: the empty state above says enough. -->
-@if (notesPagerEntity.totalItems) {
-  <mat-paginator #paginator [length]="notesPagerEntity.totalItems" [pageSize]="notesPagerEntity.itemsPerPage" [pageSizeOptions]="[5, 10, 20, 50]" (page)="handleNotePage($event)">
+@if (notesPagerEntity().totalItems) {
+  <mat-paginator #paginator [length]="notesPagerEntity().totalItems" [pageSize]="notesPagerEntity().itemsPerPage" [pageSizeOptions]="[5, 10, 20, 50]" (page)="handleNotePage($event)">
   </mat-paginator>
 }

@@ -1,5 +1,5 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, signal } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatPaginator } from '@angular/material/paginator';
 import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
 import { StudentService } from 'src/app/core/services/student.service';
@@ -7,12 +7,20 @@ import { Note } from 'src/app/shared/domain/note';
 import { PagerEntity } from 'src/app/shared/domain/pagerEntity';
 import { Student } from 'src/app/shared/domain/student';
 import moment from 'moment';
+import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { DatePipe } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'fb-student-note',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './student-note.component.html',
     styleUrls: ['./student-note.component.scss'],
-    standalone: false
+    imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatDatepickerInput, MatDatepickerToggle, MatSuffix, MatDatepicker, MatTooltip, MatIcon, MatPaginator, DatePipe, TranslatePipe]
 })
 export class StudentNoteComponent implements OnDestroy, OnChanges {
   @Input()
@@ -20,12 +28,13 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
 
   @ViewChild('paginator') paginator: MatPaginator | undefined;
 
-  displayAddNote = false;
+  // Signals: student-detail opens the form by calling addNote(), from its own template.
+  displayAddNote = signal(false);
   form: UntypedFormGroup;
-  notes: Note[] = [];
-  notesPagerEntity = new PagerEntity<Note[]>;
-  mode: string = 'new';
-  loading = false;
+  notes = signal<Note[]>([]);
+  notesPagerEntity = signal(new PagerEntity<Note[]>);
+  mode = signal<'new' | 'edit'>('new');
+  loading = signal(false);
   private notesSubscription: Subscription | undefined;
 
   unsubscribe$ = new Subject<void>();
@@ -38,12 +47,11 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['student'] && changes['student'].currentValue) {
+    // The same student again (the page's refreshed statistics) keeps its notes and page.
+    if (changes['student'] && changes['student'].currentValue && changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
       // Another student: drop the previous one's notes so they never show under the new name.
-      if (changes['student'].previousValue?.id !== changes['student'].currentValue.id) {
-        this.notes = [];
-        this.notesPagerEntity = new PagerEntity<Note[]>;
-      }
+      this.notes.set([]);
+      this.notesPagerEntity.set(new PagerEntity<Note[]>);
       this.loadStudentNotes(changes['student'].currentValue.id!);
     }
   }
@@ -60,24 +68,24 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
 
     // The newest request wins, so a fast student switch can't show an older student's notes.
     this.notesSubscription?.unsubscribe();
-    this.loading = true;
+    this.loading.set(true);
     this.notesSubscription = this.studentService.getNotesByStudentId({ limit, offset }, studentId).pipe(
       takeUntil(this.unsubscribe$),
-      finalize(() => this.loading = false)
+      finalize(() => this.loading.set(false))
     ).subscribe((pagerEntity: PagerEntity<Note[]>) => {
-      this.notesPagerEntity = pagerEntity;
-      this.notes = pagerEntity.entity ?? [];
+      this.notesPagerEntity.set(pagerEntity);
+      this.notes.set(pagerEntity.entity ?? []);
     });
   }
 
   addNote() {
-    this.mode = 'new';
+    this.mode.set('new');
     this.updateFormGroup();
-    this.displayAddNote = true;
+    this.displayAddNote.set(true);
   }
 
   cancelAddNote() {
-    this.displayAddNote = false;
+    this.displayAddNote.set(false);
   }
 
   handleNotePage(event: any) {
@@ -96,7 +104,7 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
         date: localDate.date()
       });
 
-      if (this.mode == 'new') {
+      if (this.mode() == 'new') {
         const note = new Note();
         note.date = utcDate.toDate();
         note.title = this.form.get('title')?.value;
@@ -105,7 +113,7 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
           this.loadStudentNotes(this.student?.id!);
         });
       } else {
-          const note = this.notes.find((note: Note) => note.id == this.form.get('id')?.value);
+          const note = this.notes().find((note: Note) => note.id == this.form.get('id')?.value);
           if (note){
             note.date = utcDate.toDate();
             note.title = this.form.get('title')?.value;
@@ -115,18 +123,18 @@ export class StudentNoteComponent implements OnDestroy, OnChanges {
             });
           }
       }
-      this.displayAddNote = false;
+      this.displayAddNote.set(false);
     }
   }
 
   editNote(note: Note) {
-    this.mode = 'edit';
+    this.mode.set('edit');
     this.updateFormGroup(note);
-    this.displayAddNote = true;
+    this.displayAddNote.set(true);
   }
 
   isEditingNote(note: Note): boolean {
-    return this.displayAddNote && this.mode === 'edit' && this.form.get('id')?.value === note.id;
+    return this.displayAddNote() && this.mode() === 'edit' && this.form.get('id')?.value === note.id;
   }
 
   private updateFormGroup(note?: Note) {

@@ -1,14 +1,22 @@
-import { Component } from '@angular/core';
-import { TranslateService } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { School } from 'src/app/shared/domain/school';
+import { MatIcon } from '@angular/material/icon';
+import { LoginComponent } from '../login/login.component';
+import { UserRegisterComponent } from '../user-register/user-register.component';
+import { SchoolRegisterFormComponent } from './component/school-register-form/school-register-form.component';
+import { MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { UpperCasePipe } from '@angular/common';
 
 type Step = 1 | 2 | 3;
 
 @Component({
     selector: 'app-school-register',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './school-register.component.html',
     styleUrls: ['./school-register.component.scss'],
-    standalone: false
+    imports: [MatIcon, LoginComponent, UserRegisterComponent, SchoolRegisterFormComponent, MatButton, RouterLink, UpperCasePipe, TranslatePipe]
 })
 export class SchoolRegisterComponent {
 
@@ -29,11 +37,11 @@ export class SchoolRegisterComponent {
     private translate: TranslateService
   ) {
     this.school = new School();
-    this.school.language = this.translate.currentLang;
+    this.school.language = this.translate.getCurrentLang() ?? undefined;
   }
 
   get currentLang(): string {
-    return this.translate.currentLang || this.translate.defaultLang;
+    return this.translate.currentLang() || this.translate.fallbackLang() || 'de';
   }
 
   isDone(n: Step): boolean {

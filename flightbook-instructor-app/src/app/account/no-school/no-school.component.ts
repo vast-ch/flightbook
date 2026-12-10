@@ -1,14 +1,15 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
-import { SharedModule } from 'src/app/shared/shared.module';
+import { MatIcon } from '@angular/material/icon';
 
 /** Shown when the logged-in user belongs to no flight school (No School.dc.html). Logs the user out on entry. */
 @Component({
   selector: 'app-no-school',
-  imports: [SharedModule, TranslateModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatIcon, TranslatePipe, RouterLink],
   templateUrl: './no-school.component.html',
   styleUrl: './no-school.component.scss'
 })

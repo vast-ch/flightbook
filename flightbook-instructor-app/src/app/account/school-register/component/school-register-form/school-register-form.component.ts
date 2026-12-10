@@ -1,15 +1,23 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
 import { School } from 'src/app/shared/domain/school';
+import { MatIcon } from '@angular/material/icon';
+import { MatFormField, MatLabel, MatError } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSelect } from '@angular/material/select';
+import { MatOption } from '@angular/material/core';
+import { MatButton } from '@angular/material/button';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'fb-school-register-form',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './school-register-form.component.html',
     styleUrls: ['./school-register-form.component.scss'],
-    standalone: false
+    imports: [ReactiveFormsModule, MatIcon, MatFormField, MatLabel, MatInput, MatError, MatSelect, MatOption, MatButton, TranslatePipe]
 })
 export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
 
@@ -17,7 +25,7 @@ export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
   @Output() saved = new EventEmitter<boolean>();
   @Output() back = new EventEmitter<void>();
 
-  registerInvalid = false;
+  registerInvalid = signal(false);
   form: UntypedFormGroup;
   unsubscribe$ = new Subject<void>();
 
@@ -57,7 +65,7 @@ export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
   }
 
   onSubmit() {
-    this.registerInvalid = false;
+    this.registerInvalid.set(false);
     if (this.form?.valid && this.school) {
       this.school.name = this.form.get('name')?.value;
       this.school.address1 = this.form.get('address1')?.value;
@@ -78,7 +86,7 @@ export class SchoolRegisterFormComponent implements OnInit, OnDestroy {
         },
         error: async (error: any) => {
           if (error.status === 409) {
-            this.registerInvalid = true;
+            this.registerInvalid.set(true);
           }
           this.saved.emit(false);
         }

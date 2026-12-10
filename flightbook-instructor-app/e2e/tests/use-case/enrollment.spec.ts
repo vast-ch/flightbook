@@ -232,5 +232,10 @@ test('invalid token: the invitation is refused, no steps are shown', async ({ pa
   await expect(page.locator('.fb-steps')).toHaveCount(0);
   await expect(page.locator('input')).toHaveCount(0);
   await screen(page, 'invalid-token');
+  // The page's own language switch.
+  await page.getByRole('button', { name: 'Französisch' }).click();
+  await expect(page.getByRole('heading', { name: 'Invitation non valide' })).toBeVisible();
+  await page.getByRole('button', { name: 'Allemand' }).click();
+  await expect(page.getByRole('heading', { name: 'Einladung ungültig' })).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });

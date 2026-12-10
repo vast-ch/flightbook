@@ -127,9 +127,6 @@ export class StudentListPDFService {
     let headerText = `${this.translate.instant('studentList.date')}: ................  ${this.translate.instant('studentList.place')}: .........................  ${this.translate.instant('studentList.topic')}: ...................................... ${this.translate.instant('studentList.takeOffCoordinator')}: ................................  ${this.translate.instant('student.phone')}: ...............................`;
     if (appointment) {
       const stringBuilder = [];
-      if (appointment.scheduling) {
-        appointment.scheduling =  new Date(appointment.scheduling);
-      }
       stringBuilder.push(`${this.translate.instant('studentList.date')}: ${this.datePipe.transform(appointment.scheduling, 'dd.MM.yyyy')}     `);
       stringBuilder.push(`${this.translate.instant('studentList.place')}: ${appointment.meetingPoint || " - "}     `);
       stringBuilder.push(`${this.translate.instant('studentList.topic')}: ......................................`);
@@ -302,9 +299,6 @@ export class StudentListPDFService {
     let headerText = `${this.translate.instant('studentList.date')}: ................  ${this.translate.instant('studentList.place')}: .........................  ${this.translate.instant('studentList.topic')}: ...................................... ${this.translate.instant('studentList.takeOffCoordinator')}: ................................  ${this.translate.instant('student.phone')}: ...............................`;
     if (appointment) {
       const stringBuilder = [];
-      if (appointment.scheduling) {
-        appointment.scheduling =  new Date(appointment.scheduling);
-      }
       stringBuilder.push(`${this.translate.instant('studentList.date')}: ${this.datePipe.transform(appointment.scheduling, 'dd.MM.yyyy')} `);
       stringBuilder.push(`${this.translate.instant('studentList.place')}: ${appointment.meetingPoint || " - "} `);
       stringBuilder.push(`${this.translate.instant('studentList.topic')}: ......................................`);

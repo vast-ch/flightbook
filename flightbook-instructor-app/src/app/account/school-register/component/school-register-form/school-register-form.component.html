@@ -1,6 +1,6 @@
 <!-- Bare form inside the registration card (Register.dc.html), floating labels as on every form. -->
 <form class="fb-register-form" [formGroup]="form" (ngSubmit)="onSubmit()">
-  @if (registerInvalid) {
+  @if (registerInvalid()) {
     <div class="fb-form-error" role="alert">
       <mat-icon aria-hidden="true">error</mat-icon>
       <span>{{ 'formMessage.schoolExist' | translate }}</span>

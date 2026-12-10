@@ -1,7 +1,7 @@
 <div class="fb-appointment-page">
   <header class="fb-appointment-header">
     <div class="fb-appointment-header__titles">
-      <span class="fb-appointment-header__eyebrow">{{ school?.name }}</span>
+      <span class="fb-appointment-header__eyebrow">{{ school()?.name }}</span>
       <h1>{{ 'menu.appointments' | translate }}</h1>
     </div>
     <div class="fb-appointment-header__actions">
@@ -29,8 +29,8 @@
         [attr.tabindex]="appointmentTab === 'upcoming' ? 0 : -1" aria-controls="fb-appointment-table-panel"
         (click)="selectTab('upcoming')">
         {{ 'appointment.upcoming' | translate }}
-        @if (upcomingCount !== null) {
-          <span class="fb-tab-count">{{ upcomingCount }}</span>
+        @if (upcomingCount() !== null) {
+          <span class="fb-tab-count">{{ upcomingCount() }}</span>
         }
       </button>
       <button type="button" role="tab" id="fb-appointment-tab-past" #tabButton class="fb-tab"
@@ -38,8 +38,8 @@
         [attr.tabindex]="appointmentTab === 'past' ? 0 : -1" aria-controls="fb-appointment-table-panel"
         (click)="selectTab('past')">
         {{ 'appointment.passed' | translate }}
-        @if (pastCount !== null) {
-          <span class="fb-tab-count">{{ pastCount }}</span>
+        @if (pastCount() !== null) {
+          <span class="fb-tab-count">{{ pastCount() }}</span>
         }
       </button>
     </div>
@@ -82,7 +82,7 @@
           <mat-option [value]="null">
             {{ 'appointment.allInstructors' | translate }}
           </mat-option>
-          @for (teamMember of teamMembers; track teamMember.user.id) {
+          @for (teamMember of teamMembers(); track teamMember.user.id) {
             <mat-option [value]="teamMember.user.id">
               {{ teamMember.user.firstname }} {{ teamMember.user.lastname }}
             </mat-option>
@@ -94,7 +94,7 @@
     <div class="fb-appointment-table-card" id="fb-appointment-table-panel" role="tabpanel"
       [attr.aria-labelledby]="appointmentTab === 'upcoming' ? 'fb-appointment-tab-upcoming' : 'fb-appointment-tab-past'">
       <div class="fb-table-scroll">
-        <table #table mat-table [dataSource]="appointments">
+        <table #table mat-table [dataSource]="appointments()">
           <!-- Action Column -->
           <ng-container matColumnDef="edit">
             <th mat-header-cell *matHeaderCellDef></th>
@@ -237,7 +237,7 @@
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
           <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
         </table>
-        @if (loading && appointments.length === 0) {
+        @if (loading() && appointments().length === 0) {
           <div aria-busy="true">
             <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
             @for (row of skeletonRows; track row) {
@@ -254,14 +254,14 @@
               </div>
             }
           </div>
-        } @else if (appointments.length === 0) {
+        } @else if (appointments().length === 0) {
           <div class="fb-empty-state">
             <mat-icon aria-hidden="true">event_busy</mat-icon>
             <span>{{ 'appointment.noAppointments' | translate }}</span>
           </div>
         }
       </div>
-      <mat-paginator #paginator [length]="pagerEntity.totalItems" [pageSize]="pagerEntity.itemsPerPage"
+      <mat-paginator #paginator [length]="pagerEntity().totalItems" [pageSize]="pagerEntity().itemsPerPage"
         [pageSizeOptions]="[10, 20, 50]" (page)="handlePage($event)">
       </mat-paginator>
     </div>
@@ -270,7 +270,7 @@
          essentially verbatim from the old Calendar tab. -->
     <div class="fb-appointment-calendar">
       <div #draggableEvents id="draggable-events">
-        @for (type of appointmentTypes; track type) {
+        @for (type of appointmentTypes(); track type) {
           <div class="draggable-event-item"
           [ngStyle]="{'background-color': type.color, 'border-color': type.color}">{{ type.name }}</div>
         }

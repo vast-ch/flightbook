@@ -2,11 +2,13 @@
 //
 // A pilot with a Flightbook login (SEED.existingPilot, in the fake Keycloak)
 // but no school:
-// - the login page: switching the language, a wrong password;
+// - the login page: switching the language, showing the password, a wrong
+//   password;
 // - logging in: no school, so the "no school" page;
-// - registering a school from there (logging in again inside the stepper);
+// - registering a school from there (logging in again inside the stepper,
+//   in French and back, a step back and forth);
 // - logging in: the new school's pages;
-// - changing the password (a wrong old one first), logging out, the old
+// - changing the password (cancelled once, a wrong old one first), logging out, the old
 //   password no longer works, the new one does;
 // - "password forgotten": the request is sent and the password is replaced.
 //
@@ -51,7 +53,10 @@ test.afterEach(cleanUp);
 const input = (page: Page, name: string) => page.locator(`input[formcontrolname="${name}"]`);
 const loginError = (page: Page) => page.locator('.fb-login__error');
 const dialog = (page: Page) => page.locator('mat-dialog-container');
-const snackbar = (page: Page) => page.locator('.mat-mdc-snack-bar-container');
+// A wrong old password opens two snackbars at once (the interceptor's 403, then the dialog's own),
+// the second replacing the first. Zoneless, the replaced one stays in the DOM, marked mat-exit,
+// until the next render a few ms later: never seen, so not part of what the user is shown.
+const snackbar = (page: Page) => page.locator('.mat-mdc-snack-bar-container:not([mat-exit])');
 
 async function logIn(page: Page, password: string, button = 'Anmelden') {
   await input(page, 'email').fill(PILOT.email);
@@ -88,6 +93,16 @@ test('register a school, log in, change the password, log out, password forgotte
     await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
   });
 
+  await test.step('the password: shown and hidden again', async () => {
+    await input(page, 'password').fill('Falsch-123');
+    await expect(input(page, 'password')).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Passwort anzeigen' }).click();
+    await expect(input(page, 'password')).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Passwort verbergen' }).click();
+    await expect(input(page, 'password')).toHaveAttribute('type', 'password');
+    await page.mouse.move(0, 0);
+  });
+
   await test.step('a wrong password', async () => {
     await logIn(page, 'Falsch-123');
     await expect(loginError(page)).toHaveText(/E-Mail-Adresse oder Passwort ist nicht korrekt!/);
@@ -108,6 +123,28 @@ test('register a school, log in, change the password, log out, password forgotte
     await page.getByRole('link', { name: /Flugschule registrieren/ }).click();
     await expect(page).toHaveURL(/\/school\/register$/);
     await expect(page.getByRole('heading', { name: 'Flugschule registrieren' })).toBeVisible();
+    await page.getByRole('button', { name: 'Französisch' }).click();
+    await expect(page.getByRole('heading', { name: 'Créer une école' })).toBeVisible();
+    await page.getByRole('button', { name: 'Allemand' }).click();
+    await expect(page.getByRole('heading', { name: 'Flugschule registrieren' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ja, anmelden' }).click();
+    await logIn(page, PILOT.password, 'Anmelden und weiter');
+    await expect(input(page, 'name')).toBeVisible();
+  });
+
+  await test.step('register a school: a step back and forth', async () => {
+    await input(page, 'name').fill(SCHOOL.name);
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(input(page, 'name')).toBeHidden();
+    await expect(page.locator('.fb-steps__button[aria-current="step"]')).toContainText('Konto');
+    // Logged in already: the step tells so and goes on.
+    await page.getByRole('button', { name: 'Ja, anmelden' }).click();
+    await logIn(page, PILOT.password, 'Anmelden und weiter');
+    await expect(input(page, 'name')).toBeVisible();
+    await expect(page.locator('.fb-steps__button[aria-current="step"]')).toContainText('Schule');
+    // Back to the first step from the step list as well.
+    await page.locator('.fb-steps__button', { hasText: 'Konto' }).click();
+    await expect(input(page, 'name')).toBeHidden();
     await page.getByRole('button', { name: 'Ja, anmelden' }).click();
     await logIn(page, PILOT.password, 'Anmelden und weiter');
     await expect(input(page, 'name')).toBeVisible();
@@ -135,6 +172,13 @@ test('register a school, log in, change the password, log out, password forgotte
     await expect(page.getByRole('tab', { name: /Aktiv/ })).toContainText('0');
     await expect(page.getByRole('button', { name: 'Konto' })).toHaveText('EE');
     await shot('05-new-school');
+  });
+
+  await test.step('change the password: cancelled', async () => {
+    await accountMenu(page, 'Passwort ändern');
+    await dialog(page).locator('input[formcontrolname="oldPassword"]').fill(PILOT.password);
+    await dialog(page).getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog(page)).toBeHidden();
   });
 
   await test.step('change the password: the old one is checked', async () => {

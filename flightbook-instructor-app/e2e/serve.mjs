@@ -1,8 +1,9 @@
-// Minimal static server with SPA fallback for a built app (production build).
+// Minimal static server with SPA fallback for a built app.
 // Usage: node serve.mjs <dir> <port> <api-url>
 // Like entryPoint.sh in the Docker image, it fills the build's REPLACE_API_URL
 // placeholder (environment.prod.ts) with the API URL — on the fly, so the
-// build itself stays untouched.
+// build itself stays untouched. A development build has the dev API's URL
+// (environment.ts) instead: it is replaced the same way.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +24,7 @@ http
     }
     const ext = path.extname(file);
     res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream' });
-    if (ext === '.js') res.end(fs.readFileSync(file, 'utf8').replaceAll('REPLACE_API_URL', apiUrl));
+    if (ext === '.js') res.end(fs.readFileSync(file, 'utf8').replaceAll('REPLACE_API_URL', apiUrl).replaceAll('http://localhost:8282', apiUrl));
     else fs.createReadStream(file).pipe(res);
   })
   .listen(Number(port), () => console.log(`serving ${root} on :${port}`));

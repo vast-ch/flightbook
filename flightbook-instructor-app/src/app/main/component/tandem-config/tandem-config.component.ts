@@ -1,24 +1,30 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSlideToggleChange } from '@angular/material/slide-toggle';
+import { MatSlideToggleChange, MatSlideToggle } from '@angular/material/slide-toggle';
 import { firstValueFrom, Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
 import { CustomFieldDefinition } from 'src/app/shared/domain/school-config';
 import { School } from 'src/app/shared/domain/school';
 import { CustomFieldDialogComponent } from '../custom-field-dialog/custom-field-dialog.component';
-import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, moveItemInArray, CdkDropList, CdkDragHandle, CdkDrag } from '@angular/cdk/drag-drop';
+import { MatCard } from '@angular/material/card';
+import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'fb-tandem-config',
-  templateUrl: './tandem-config.component.html',
-  styleUrls: ['./tandem-config.component.scss'],
-  standalone: false
+    selector: 'fb-tandem-config',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './tandem-config.component.html',
+    styleUrls: ['./tandem-config.component.scss'],
+    imports: [MatCard, MatTable, CdkDropList, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, CdkDragHandle, MatTooltip, MatIcon, MatSlideToggle, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow, CdkDrag, TranslatePipe]
 })
 export class TandemConfigComponent implements OnInit, OnDestroy {
 
   school?: School;
-  customFields: CustomFieldDefinition[] = [];
+  customFields = signal<CustomFieldDefinition[]>([]);
   displayedColumns: string[] = ['drag', 'label', 'type', 'disabled', 'edit'];
 
   unsubscribe$ = new Subject<void>();
@@ -48,9 +54,9 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
 
   loadCustomFields() {
     if (this.school?.configuration?.tandemModule?.flightConfig?.customFields) {
-      this.customFields = [...this.school.configuration.tandemModule.flightConfig.customFields];
+      this.customFields.set([...this.school.configuration.tandemModule.flightConfig.customFields]);
     } else {
-      this.customFields = [];
+      this.customFields.set([]);
     }
   }
 
@@ -89,14 +95,15 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
   }
 
   addCustomField(field: CustomFieldDefinition) {
-    this.customFields.push(field);
+    // A new array: it runs from afterClosed, where only a signal change re-renders the table.
+    this.customFields.update(fields => [...fields, field]);
     this.saveConfiguration();
   }
 
   async updateCustomField(updatedField: CustomFieldDefinition) {
-    const index = this.customFields.findIndex(f => f.key === updatedField.key);
+    const index = this.customFields().findIndex(f => f.key === updatedField.key);
     if (index >= 0) {
-      this.customFields[index] = updatedField;
+      this.customFields.update(fields => fields.map((f, i) => i === index ? updatedField : f));
       await this.saveConfiguration();
     }
   }
@@ -122,7 +129,7 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
     }
 
     // Update custom fields
-    this.school.configuration.tandemModule.flightConfig.customFields = [...this.customFields];
+    this.school.configuration.tandemModule.flightConfig.customFields = [...this.customFields()];
 
     try {
       await firstValueFrom(
@@ -143,7 +150,7 @@ export class TandemConfigComponent implements OnInit, OnDestroy {
       return;
     }
 
-    moveItemInArray(this.customFields, event.previousIndex, event.currentIndex);
+    moveItemInArray(this.customFields(), event.previousIndex, event.currentIndex);
     this.saveConfiguration();
   }
 }

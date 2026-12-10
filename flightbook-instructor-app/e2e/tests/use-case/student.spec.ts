@@ -10,6 +10,9 @@
 // - the rest of a student's page: sorting the list, rating the level and an
 //   exercise, the theory exam date, editing and deleting a note, the tandem
 //   and appointment switches, and all of it again after a reload.
+// - the rest of the control sheet (theory, altitude flights, the practical
+//   exam), validating all flights at once, a note and an archiving that are
+//   cancelled, and a student with more flights and notes than fit on a page.
 //
 // Every step's screen is compared with a screenshot baseline
 // (student--<scenario>--<n>-<step>.png). The browser clock is fixed, so dates
@@ -19,7 +22,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, expectPdf, expectScreen, expectSnackbar, open, psql, schoolId, test } from '../fixtures';
 import { SEED } from '../seed-data.js';
 
-const [STUDENT1, STUDENT2, STUDENT3] = SEED.students;
+const [STUDENT1, STUDENT2, STUDENT3, STUDENT4] = SEED.students;
 const name = (s: { firstname: string; lastname: string }) => `${s.firstname} ${s.lastname}`;
 const flightsOf = (i: number) => SEED.flights.filter((f) => f.student === i);
 const INVITED = 'invited.student@local.test';
@@ -27,6 +30,11 @@ const INVITED = 'invited.student@local.test';
 const AFTER_ARCHIVE = 'Nach dem Archivieren erfasst.';
 const NOTE = { title: 'Theorieabend', text: 'Wetterkunde besprochen, Föhnlage erkannt.' };
 const REJECT_COMMENT = 'Landung zu weit vom Ziel, bitte Volte nochmals üben.';
+/** Student04 has no seeded flights or notes: the paging test gives it more than a page of each. */
+const MANY_FLIGHTS = 21; // 20 per page
+const MANY_NOTES = 6; // 5 per page
+const manyFlight = (n: number) => `Übungsflug ${String(n).padStart(2, '0')}`;
+const manyNote = (n: number) => `Notiz ${String(n).padStart(2, '0')}`;
 
 // --- data ----------------------------------------------------------------
 
@@ -49,6 +57,9 @@ function cleanUp() {
   psql(`update data.student set "isArchived" = false, "isAppointmentActive" = true, "isTandem" = false where user_id in (${studentUsers})`);
   psql(`update data.school set config = jsonb_set(config, '{schoolModule,validateFlights}', 'true') where id = ${schoolId()}`);
   psql(`delete from data.enrollment where email = '${INVITED}'`);
+  const student4 = `(select id from data.app_user where email = '${STUDENT4.email}')`;
+  psql(`delete from data.flight where user_id = ${student4}`);
+  psql(`delete from data.note where student_id in (select id from data.student where user_id = ${student4})`);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -450,6 +461,150 @@ test('student details: sorting, level, ratings, exam date, edit and delete a not
     await shot('5-archived-appointments');
   });
 
+  expect(consoleErrors).toEqual([]);
+});
+
+test('student: theory and altitude ratings, practical exam, validate all, cancelled note and archiving', async ({ page, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const shot = (n: string) => expectScreen(page, `student--more--${n}`);
+  const studentUser = `(select id from data.app_user where email = '${STUDENT1.email}')`;
+  const sheet = (column: string, table: string, join: string) =>
+    psql(`select coalesce(t.${column}::text, '') from data.control_sheet c join data.${table} t on t.id = c."${join}" where c.user_id = ${studentUser}`);
+  const isControlSheetPost = (r: { request(): { method(): string }; url(): string }) => r.request().method() === 'POST' && /\/control-sheet/.test(r.url());
+
+  await test.step('rate a theory subject', async () => {
+    await openStudents(page);
+    await addControlSheet(page, STUDENT1.email);
+    await controlSheetCard(page).getByRole('button', { name: 'Theorie 0/5', exact: true }).click();
+    const star = controlSheetCard(page).getByRole('button', { name: 'Wetterkunde: Bewertung 2 von 3' });
+    const saved = page.waitForResponse(isControlSheetPost);
+    await star.click();
+    expect((await saved).ok()).toBe(true);
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect(controlSheetCard(page).getByRole('button', { name: 'Theorie 1/5', exact: true })).toBeVisible();
+    await expect.poll(() => sheet('wetterkunde', 'theory', 'theoryId')).toBe('2');
+  });
+
+  await test.step('rate an altitude flight exercise', async () => {
+    await controlSheetCard(page).getByRole('button', { name: 'Höhenflüge 0/30', exact: true }).click();
+    const star = controlSheetCard(page).getByRole('button', { name: 'Enge Kreise: Bewertung 3 von 3' });
+    const saved = page.waitForResponse(isControlSheetPost);
+    await star.click();
+    expect((await saved).ok()).toBe(true);
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect(controlSheetCard(page).getByRole('button', { name: 'Höhenflüge 1/30', exact: true })).toBeVisible();
+    await expect.poll(() => sheet('engekreise', 'altitude_flight', 'altitudeFlightId')).toBe('3');
+    await page.mouse.move(0, 0);
+    await shot('1-ratings');
+  });
+
+  await test.step('set the practical exam date', async () => {
+    const exam = page.locator('.fb-exam-row', { hasText: 'Praxis bestanden am' });
+    await expect(exam).toContainText('Nicht gesetzt');
+    await exam.getByRole('button', { name: 'Datum setzen' }).click();
+    const calendar = page.locator('mat-calendar');
+    await expect(calendar).toBeVisible();
+    const saved = page.waitForResponse(isControlSheetPost);
+    await calendar.locator('.mat-calendar-body-cell-content', { hasText: /^\s*20\s*$/ }).click();
+    expect((await saved).ok()).toBe(true);
+    await expect(calendar).toBeHidden();
+    await expect(exam).toContainText('20.10.2026');
+    await expect(exam.getByRole('button', { name: 'Ändern' })).toBeVisible();
+    await expect.poll(() => psql(`select pass_practice_exam from data.control_sheet where user_id = ${studentUser}`)).toBe('2026-10-20');
+  });
+
+  await test.step('validate all flights at once', async () => {
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/flights\/validate-all$/.test(r.url()));
+    await page.getByRole('button', { name: 'Alle validieren' }).click();
+    expect((await saved).ok()).toBe(true);
+    for (const f of flightsOf(0)) await expect(flightRow(page, f.description).locator('.fb-state-pill')).toHaveText('Validiert');
+    await expect(tile(page, 'Anzahl Flüge')).toHaveText(/^3\s*\/ 50$/);
+    await expect(listRow(page, STUDENT1)).toContainText('3 Flüge');
+    await expect(listRow(page, STUDENT1).locator('.fb-pill-danger')).toHaveCount(0);
+    await expectSnackbar(page, 'Änderung gespeichert');
+    for (const f of flightsOf(0)) expect(dbFlight(f.description).state).toBe('VALIDATED');
+    await page.mouse.move(0, 0);
+    await shot('2-all-validated');
+  });
+
+  await test.step('a note started, then cancelled: nothing is stored', async () => {
+    await notesCard(page).getByRole('button', { name: 'Notiz hinzufügen' }).click();
+    const form = notesCard(page).locator('.fb-note-row--editing');
+    await form.locator('input[formcontrolname="title"]').fill(NOTE.title);
+    await form.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(form).toBeHidden();
+    await expect(notesCard(page).getByText('Noch keine Notizen')).toBeVisible();
+    expect(notesOf(STUDENT1.email)).toBe('');
+  });
+
+  await test.step('archiving cancelled: the student stays active', async () => {
+    await page.getByRole('button', { name: 'Schüler*in archivieren' }).click();
+    const dialog = page.locator('mat-dialog-container');
+    await expect(dialog.getByRole('heading', { name: `Möchtest du ${name(STUDENT1)} wirklich archivieren?` })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(listRow(page, STUDENT1)).toBeVisible();
+    await expect(detailName(page)).toHaveText(name(STUDENT1));
+    expect(psql(`select "isArchived" from data.student where user_id = ${studentUser}`)).toBe('f');
+  });
+  expect(consoleErrors).toEqual([]);
+});
+
+test('student with more flights and notes than fit on a page: paging', async ({ page, consoleErrors }) => {
+  const shot = (n: string) => expectScreen(page, `student--paging--${n}`);
+  const student4 = `(select id from data.app_user where email = '${STUDENT4.email}')`;
+  // Flown with Student01's glider between the seeded places, one a day: the newest first.
+  psql(`insert into data.flight (user_id, glider_id, start_id, landing_id, date, time, km, description, shv_alone)
+        select ${student4}, f.glider_id, f.start_id, f.landing_id, date '2026-07-01' + n, '00:10:00', 1, 'Übungsflug ' || lpad(n::text, 2, '0'), false
+        from data.flight f, generate_series(1, ${MANY_FLIGHTS}) n where f.description = '${flightsOf(0)[0].description}'`);
+  psql(`insert into data.note (date, title, text, timestamp, student_id)
+        select date '2026-08-01' + n, 'Notiz ' || lpad(n::text, 2, '0'), 'Besprochen am Tag ' || n, now(), s.id
+        from data.student s, generate_series(1, ${MANY_NOTES}) n where s.user_id = ${student4}`);
+  const flightsCard = page.locator('mat-card', { has: page.getByRole('heading', { name: 'Flüge', exact: true }) });
+  const flightPager = flightsCard.locator('mat-paginator');
+  const notePager = notesCard(page).locator('mat-paginator');
+
+  await test.step('the first page of each: the newest 20 flights, 5 notes', async () => {
+    await openStudents(page);
+    await listRow(page, STUDENT4).click();
+    await expect(detailName(page)).toHaveText(name(STUDENT4));
+    await expect(flightsCard.locator('tr.mat-mdc-row')).toHaveCount(20);
+    await expect(flightRow(page, manyFlight(MANY_FLIGHTS))).toBeVisible();
+    await expect(flightRow(page, manyFlight(1))).toHaveCount(0);
+    await expect(flightPager).toContainText('1 - 20 von 21');
+    await expect(notesCard(page).locator('.fb-note-row')).toHaveCount(5);
+    await expect(notesCard(page).getByText(manyNote(MANY_NOTES), { exact: false })).toBeVisible();
+    await expect(notePager).toContainText('1 - 5 von 6');
+  });
+
+  await test.step('the next page of flights: the oldest', async () => {
+    const loaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/flights\?/.test(r.url()) && r.url().includes('offset=20'));
+    await flightPager.getByRole('button', { name: 'Next page' }).click();
+    expect((await loaded).ok()).toBe(true);
+    await expect(flightsCard.locator('tr.mat-mdc-row')).toHaveCount(1);
+    await expect(flightRow(page, manyFlight(1))).toBeVisible();
+    await expect(flightPager).toContainText('21 - 21 von 21');
+  });
+
+  await test.step('the next page of notes: the oldest', async () => {
+    const loaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/notes\?/.test(r.url()) && r.url().includes('offset=5'));
+    await notePager.getByRole('button', { name: 'Next page' }).click();
+    expect((await loaded).ok()).toBe(true);
+    await expect(notesCard(page).locator('.fb-note-row')).toHaveCount(1);
+    await expect(notesCard(page).getByText(manyNote(1), { exact: false })).toBeVisible();
+    await expect(notePager).toContainText('6 - 6 von 6');
+    await page.mouse.move(0, 0);
+    await shot('1-last-pages');
+  });
+
+  await test.step('another student: back to the first page', async () => {
+    await selectStudent(page, STUDENT2, flightsOf(1));
+    await expect(flightPager).toContainText('1 - 2 von 2');
+    await listRow(page, STUDENT4).click();
+    await expect(detailName(page)).toHaveText(name(STUDENT4));
+    await expect(flightsCard.locator('tr.mat-mdc-row')).toHaveCount(20);
+    await expect(flightPager).toContainText('1 - 20 von 21');
+  });
   expect(consoleErrors).toEqual([]);
 });
 

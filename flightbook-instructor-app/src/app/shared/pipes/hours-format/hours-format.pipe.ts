@@ -1,9 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-@Pipe({
-    name: 'hoursFormat',
-    standalone: false
-})
+@Pipe({ name: 'hoursFormat' })
 export class HoursFormatPipe implements PipeTransform {
 
   transform(value: any, ...args: any[]): any {

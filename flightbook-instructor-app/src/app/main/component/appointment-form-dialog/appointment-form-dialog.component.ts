@@ -1,9 +1,9 @@
-import { AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, AfterViewChecked, ChangeDetectorRef, Component, DestroyRef, ElementRef, Inject, OnInit, QueryList, ViewChild, ViewChildren, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { ThemePalette } from '@angular/material/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSelectChange } from '@angular/material/select';
+import { FormArray, UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { ThemePalette, MatOption } from '@angular/material/core';
+import { MatDialogRef, MAT_DIALOG_DATA, MatDialogTitle, MatDialogContent, MatDialogActions } from '@angular/material/dialog';
+import { MatSelectChange, MatSelect } from '@angular/material/select';
 import { Appointment } from 'src/app/shared/domain/appointment';
 import { AppointmentType } from 'src/app/shared/domain/appointment-type-dto';
 import { State } from 'src/app/shared/domain/state';
@@ -13,14 +13,22 @@ import { User } from 'src/app/shared/domain/user';
 import { AppointmentsComponent } from '../../pages/appointments/appointments.component';
 import { GuestSubscription } from 'src/app/shared/domain/guest-subscription';
 import moment from 'moment';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, Observable, skip, startWith } from 'rxjs';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { MatButton } from '@angular/material/button';
 
 @Component({
-  selector: 'app-appointment-form-dialog',
-  templateUrl: './appointment-form-dialog.component.html',
-  styleUrls: ['./appointment-form-dialog.component.scss'],
-  standalone: false
+    selector: 'app-appointment-form-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './appointment-form-dialog.component.html',
+    styleUrls: ['./appointment-form-dialog.component.scss'],
+    imports: [MatDialogTitle, CdkScrollable, MatDialogContent, ReactiveFormsModule, MatFormField, MatLabel, MatSelect, MatOption, MatInput, MatDatepickerInput, MatDatepickerToggle, MatSuffix, MatDatepicker, MatTooltip, MatIcon, MatDialogActions, MatButton, TranslatePipe]
 })
 export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked {
 
@@ -28,8 +36,8 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
   states = Object.keys(State);
   private appointment: Appointment;
   /** Students that can be added. Empty until the page's student list has loaded. */
-  students: Student[] = [];
-  studentsLoaded = false;
+  students = signal<Student[]>([]);
+  studentsLoaded = signal(false);
   appointmentTypes: AppointmentType[];
   selectedStudents = new Set<string>();
   /** Users of the subscriptions the appointment already has, by email. Existing
@@ -63,7 +71,9 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
     private translate: TranslateService,
     destroyRef: DestroyRef
   ) {
-    this.appointment = data.appointment;
+    // A copy: the page's row object must not change behind its back. The page
+    // puts the saved copy into its list itself, which is what re-renders the row.
+    this.appointment = structuredClone(data.appointment);
     this.appointmentTypes = data.appointmentTypes;
 
     this.waitingCount = this.appointment.subscriptions.filter((subscription: Subscription) => subscription.waitingList).length;
@@ -74,8 +84,8 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
     this.notifyCount = this.isUpcoming ? this.appointment.subscriptions.length : 0;
 
     (data.students$ as Observable<Student[] | null>).pipe(takeUntilDestroyed(destroyRef)).subscribe((students: Student[] | null) => {
-      this.students = students ?? [];
-      this.studentsLoaded = students !== null;
+      this.students.set(students ?? []);
+      this.studentsLoaded.set(students !== null);
     });
 
     const subscriptionFbArray = this.fb.array([]);
@@ -304,7 +314,7 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
   }
 
   findUserByEmail(email: string) {
-    return this.students.find((student: Student) => {
+    return this.students().find((student: Student) => {
       return student.user?.email == email;
     })?.user
   }
@@ -314,7 +324,7 @@ export class AppointmentFormDialogComponent implements OnInit, AfterViewChecked 
   }
 
   addSubscription() {
-    if (!this.studentsLoaded) {
+    if (!this.studentsLoaded()) {
       return;
     }
     const subscriptionForm = this.fb.group({

@@ -4,8 +4,8 @@
     <button type="button" class="fb-text-action" (click)="openEmailDialog()">{{ 'team.addMember'| translate }}</button>
   </div>
 
-  <ul class="fb-team-list" [attr.aria-busy]="teamLoading && teamMembers.length === 0">
-    @if (teamLoading && teamMembers.length === 0) {
+  <ul class="fb-team-list" [attr.aria-busy]="teamLoading() && teamMembers().length === 0">
+    @if (teamLoading() && teamMembers().length === 0) {
       <li class="fb-sr-only">{{ 'message.loading' | translate }}</li>
       @for (width of skeletonRows; track $index) {
         <li class="fb-team-row" aria-hidden="true">
@@ -47,19 +47,19 @@
 
   <div class="fb-team-pager">
     <span class="fb-team-pager__label">
-      @if (teamLoading && teamMembers.length === 0) {
+      @if (teamLoading() && teamMembers().length === 0) {
         <span class="fb-skeleton fb-skeleton--text" style="width: 90px" aria-hidden="true"></span>
-      } @else if (teamMembers.length > 0) {
+      } @else if (teamMembers().length > 0) {
         {{ 'team.pagerLabel' | translate: pagerRange }}
       } @else {
         {{ 'team.noMembers' | translate }}
       }
     </span>
-    <button type="button" class="fb-pager-button" [disabled]="teamPage === 0" [attr.aria-label]="'team.previousPage' | translate"
+    <button type="button" class="fb-pager-button" [disabled]="teamPage() === 0" [attr.aria-label]="'team.previousPage' | translate"
       [matTooltip]="'team.previousPage' | translate" (click)="previousPage()">
       <mat-icon aria-hidden="true">chevron_left</mat-icon>
     </button>
-    <button type="button" class="fb-pager-button" [disabled]="teamPage >= teamPageCount - 1" [attr.aria-label]="'team.nextPage' | translate"
+    <button type="button" class="fb-pager-button" [disabled]="teamPage() >= teamPageCount - 1" [attr.aria-label]="'team.nextPage' | translate"
       [matTooltip]="'team.nextPage' | translate" (click)="nextPage()">
       <mat-icon aria-hidden="true">chevron_right</mat-icon>
     </button>

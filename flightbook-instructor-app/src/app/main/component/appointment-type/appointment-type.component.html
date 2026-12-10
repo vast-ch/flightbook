@@ -4,7 +4,7 @@
     <button type="button" class="fb-text-action" (click)="openAppointmentTypeForm()">{{ 'appointmentType.addType'| translate }}</button>
   </div>
   <div class="fb-table-scroll fb-table-scroll--types">
-    <table mat-table [dataSource]="appointmentTypes">
+    <table mat-table [dataSource]="appointmentTypes()">
 
       <!-- Name Column -->
       <ng-container matColumnDef="name">
@@ -50,7 +50,7 @@
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
     </table>
-    @if (typesLoading && appointmentTypes.length === 0) {
+    @if (typesLoading() && appointmentTypes().length === 0) {
       <div aria-busy="true">
         <span class="fb-sr-only">{{ 'message.loading' | translate }}</span>
         @for (row of [0, 1, 2]; track row) {
@@ -61,7 +61,7 @@
           </div>
         }
       </div>
-    } @else if (appointmentTypes.length === 0) {
+    } @else if (appointmentTypes().length === 0) {
       <div class="fb-empty-state">
         <mat-icon>list_alt</mat-icon>
         <span>{{ 'appointmentType.noData' | translate }}</span>

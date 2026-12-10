@@ -1,13 +1,17 @@
-import { Component, Inject, OnInit } from '@angular/core';
-import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogContent, MatDialogTitle } from '@angular/material/dialog';
 import { Appointment } from 'src/app/shared/domain/appointment';
 import { Subscription } from 'src/app/shared/domain/subscription';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'app-subscriptions',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './subscriptions.component.html',
     styleUrls: ['./subscriptions.component.scss'],
-    standalone: false
+    imports: [CdkScrollable, MatDialogContent, MatDialogTitle, MatIcon, TranslatePipe]
 })
 export class SubscriptionsComponent implements OnInit {
 

@@ -1,0 +1,41 @@
+import { ApplicationConfig, provideCheckNoChangesConfig, provideZonelessChangeDetection } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { provideAnimations } from '@angular/platform-browser/animations';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { DatePipe } from '@angular/common';
+import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
+import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+
+import { routes } from './app.routes';
+import { HttpAuthInterceptor } from './core/interceptor/auth.interceptor';
+import { HttpErrorInterceptor } from './core/interceptor/error.interceptor';
+import { CUSTOM_DATE_FORMATS, CustomDateAdapter } from './shared/date-adapter';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZonelessChangeDetection(),
+    // Dev mode only (a no-op in production builds): after every change detection,
+    // check every component again, OnPush ones included, so a value changed
+    // without notifying Angular throws NG0100 instead of just showing stale.
+    provideCheckNoChangesConfig({ exhaustive: true }),
+    provideRouter(routes),
+    provideAnimations(),
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    { provide: HTTP_INTERCEPTORS, useClass: HttpAuthInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: HttpErrorInterceptor, multi: true },
+    // One TranslateService for the whole app, with the HTTP loader: the lazy modules used to
+    // create their own, and the ones without a loader could not load a language.
+    provideTranslateService({
+      // The timestamp keeps the browser from serving an old copy of the texts after a release.
+      loader: provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json?v=' + Date.now() })
+    }),
+    DatePipe,
+    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
+    // Formerly SharedModule's providers, which every lazy module imported. App-wide, not on the
+    // routes: dialogs are created from the root injector. (The paginator labels are on the main route.)
+    { provide: MAT_DATE_FORMATS, useValue: CUSTOM_DATE_FORMATS },
+    { provide: DateAdapter, useClass: CustomDateAdapter, deps: [MAT_DATE_LOCALE, MAT_DATE_FORMATS] }
+  ]
+};

@@ -1,11 +1,14 @@
-import { Component, EventEmitter, Input, NgZone, OnInit, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { Level } from 'src/app/shared/domain/level';
+import { StartRatingComponent } from '../start-rating/start-rating.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'fb-level',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './level.component.html',
     styleUrl: './level.component.scss',
-    standalone: false
+    imports: [StartRatingComponent, TranslatePipe]
 })
 export class LevelComponent implements OnInit{
   @Input()

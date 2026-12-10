@@ -1,14 +1,22 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { User } from 'src/app/shared/domain/user';
+import { MatIcon } from '@angular/material/icon';
+import { MatFormField, MatLabel, MatSuffix, MatError } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { PhoneNumberComponent } from '../../main/component/phone-number/phone-number.component';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatButton } from '@angular/material/button';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'fb-user-register',
+    changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './user-register.component.html',
     styleUrls: ['./user-register.component.scss'],
-    standalone: false
+    imports: [ReactiveFormsModule, MatIcon, MatFormField, MatLabel, MatInput, MatSuffix, MatError, PhoneNumberComponent, MatTooltip, MatButton, TranslatePipe]
 })
 export class UserRegisterComponent implements OnInit, OnDestroy {
   @Input() email: string | undefined;
@@ -18,7 +26,7 @@ export class UserRegisterComponent implements OnInit, OnDestroy {
   unsubscribe$ = new Subject<void>();
 
   form: UntypedFormGroup;
-  registerInvalid = false;
+  registerInvalid = signal(false);
   showPassword = false;
 
   constructor(
@@ -52,7 +60,7 @@ export class UserRegisterComponent implements OnInit, OnDestroy {
   }
 
   onSubmit() {
-    this.registerInvalid = false;
+    this.registerInvalid.set(false);
     if (this.form.valid) {
       const user = new User();
       user.email = this.form.get('email')?.value;
@@ -78,7 +86,7 @@ export class UserRegisterComponent implements OnInit, OnDestroy {
         },
         error: async (error: any) => {
           if (error.status === 409) {
-            this.registerInvalid = true;
+            this.registerInvalid.set(true);
           }
           this.loginEvent.emit(false);
         }

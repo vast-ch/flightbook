@@ -1,7 +1,7 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { finalize, firstValueFrom, Subject, Subscription, takeUntil } from 'rxjs';
 import { AccountService } from 'src/app/core/services/account.service';
 import { SchoolService } from 'src/app/core/services/school.service';
@@ -9,23 +9,27 @@ import { School } from 'src/app/shared/domain/school';
 import { TeamMember } from 'src/app/shared/domain/team-member';
 import { User } from 'src/app/shared/domain/user';
 import { EmailDialogComponent } from '../../component/email-dialog/email-dialog.component';
+import { MatCard } from '@angular/material/card';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
 
 @Component({
-  selector: 'fb-team',
-  templateUrl: './team.component.html',
-  styleUrls: ['./team.component.scss'],
-  standalone: false
+    selector: 'fb-team',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './team.component.html',
+    styleUrls: ['./team.component.scss'],
+    imports: [MatCard, MatTooltip, MatIcon, TranslatePipe]
 })
 export class TeamComponent implements OnInit, OnDestroy {
   school?: School;
-  teamMembers: TeamMember[];
+  teamMembers = signal<TeamMember[]>([]);
   readonly teamPageSize = 4;
-  teamPage = 0;
+  teamPage = signal(0);
   // Held so a slow response for a previous school cannot land after a switch.
   private teamSubscription: Subscription | undefined;
   /** The member list is loading: the card shows skeleton rows instead of "no members". Starts
    *  true: on a page reload the school only arrives after the first render. */
-  teamLoading = true;
+  teamLoading = signal(true);
   readonly skeletonRows = ['55%', '40%', '62%'];
 
   unsubscribe$ = new Subject<void>();
@@ -36,20 +40,21 @@ export class TeamComponent implements OnInit, OnDestroy {
   }
 
   get teamPageCount(): number {
-    return Math.max(1, Math.ceil(this.teamMembers.length / this.teamPageSize));
+    return Math.max(1, Math.ceil(this.teamMembers().length / this.teamPageSize));
   }
 
   get pagedMembers(): TeamMember[] {
-    const start = this.teamPage * this.teamPageSize;
-    return this.teamMembers.slice(start, start + this.teamPageSize);
+    const start = this.teamPage() * this.teamPageSize;
+    return this.teamMembers().slice(start, start + this.teamPageSize);
   }
 
   get pagerRange(): { from: number, to: number, total: number } {
-    const start = this.teamPage * this.teamPageSize;
+    const start = this.teamPage() * this.teamPageSize;
+    const total = this.teamMembers().length;
     return {
       from: start + 1,
-      to: Math.min(start + this.teamPageSize, this.teamMembers.length),
-      total: this.teamMembers.length
+      to: Math.min(start + this.teamPageSize, total),
+      total
     };
   }
 
@@ -59,9 +64,7 @@ export class TeamComponent implements OnInit, OnDestroy {
     private accountService: AccountService,
     private dialog: MatDialog,
     private snackBar: MatSnackBar
-  ) {
-    this.teamMembers = [];
-  }
+  ) { }
 
   ngOnInit(): void {
     this.school = this.accountService.currentSelectedSchool;
@@ -71,8 +74,8 @@ export class TeamComponent implements OnInit, OnDestroy {
 
     this.accountService.changeSelectedSchool$.pipe(takeUntil(this.unsubscribe$)).subscribe((school: School) => {
       this.school = school;
-      this.teamMembers = [];
-      this.teamPage = 0;
+      this.teamMembers.set([]);
+      this.teamPage.set(0);
       this.syncTeamMemberList();
     })
   }
@@ -86,13 +89,13 @@ export class TeamComponent implements OnInit, OnDestroy {
     if (this.school?.id) {
       // Unsubscribing runs the previous request's finalize, so the flag is set after it.
       this.teamSubscription?.unsubscribe();
-      this.teamLoading = true;
+      this.teamLoading.set(true);
       this.teamSubscription = this.schoolService.getTeamMembers(this.school.id).pipe(
         takeUntil(this.unsubscribe$),
-        finalize(() => this.teamLoading = false)
+        finalize(() => this.teamLoading.set(false))
       ).subscribe((teamMembers: TeamMember[]) => {
-        this.teamMembers = teamMembers.sort(((member1, member2) => (member1?.user?.firstname && member2?.user?.firstname && member1?.user?.firstname > member2?.user?.firstname ? 1 : -1)));
-        this.teamPage = Math.min(this.teamPage, this.teamPageCount - 1);
+        this.teamMembers.set(teamMembers.sort(((member1, member2) => (member1?.user?.firstname && member2?.user?.firstname && member1?.user?.firstname > member2?.user?.firstname ? 1 : -1))));
+        this.teamPage.set(Math.min(this.teamPage(), this.teamPageCount - 1));
       })
     }
   }
@@ -114,7 +117,7 @@ export class TeamComponent implements OnInit, OnDestroy {
   }
 
   addTeamMember(email: string) {
-    const teamMember = this.teamMembers.find((teamMember: TeamMember) => teamMember.user?.email?.toLowerCase() == email);
+    const teamMember = this.teamMembers().find((teamMember: TeamMember) => teamMember.user?.email?.toLowerCase() == email);
     if (teamMember) {
       this.snackBar.open(this.translate.instant('formMessage.emailAlreadyAdded'), this.translate.instant('buttons.done'), {
         horizontalPosition: 'center',
@@ -170,11 +173,11 @@ export class TeamComponent implements OnInit, OnDestroy {
   }
 
   previousPage() {
-    this.teamPage = Math.max(this.teamPage - 1, 0);
+    this.teamPage.set(Math.max(this.teamPage() - 1, 0));
   }
 
   nextPage() {
-    this.teamPage = Math.min(this.teamPage + 1, this.teamPageCount - 1);
+    this.teamPage.set(Math.min(this.teamPage() + 1, this.teamPageCount - 1));
   }
 
 }
