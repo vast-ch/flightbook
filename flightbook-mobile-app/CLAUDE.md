@@ -122,6 +122,23 @@ as `scheduledAt` / `deadlineAt` (epoch ms). Anything comparing against "now" mus
 use those, never the rewritten fields — `.tz()` changes how an instant prints,
 not which instant it is.
 
+## 3D IGC viewer (Cesium)
+
+- `shared/components/igc-viewer/` is a fullscreen modal opened from the flight
+  form's track card (only for tracks touching Switzerland: swisstopo data).
+- **Only `engine/` may import `cesium`**, and only `igc-engine.ts` is reached,
+  through a dynamic `import()`. `core/` is pure TS (Cesium-free, unit-tested);
+  the flight form imports `core/swiss-bounds` statically and the component
+  itself dynamically. One stray value import from `'cesium'` elsewhere pulls
+  ~4 MB into that chunk - check `ng build --stats-json` after touching it.
+- Cesium's Workers/Assets/ThirdParty/Widgets are copied to `cesium/` by
+  `angular.json`; `CESIUM_BASE_URL` and `widgets.css` are set up in
+  `loadIgcEngine()` before the import.
+- Battery: `requestRenderMode`, 30 fps cap, loop suspended on
+  `visibilitychange`, `viewer.destroy()` on close (iOS caps WebGL contexts).
+  Never write a signal per frame - the readout is throttled, the barogram
+  playhead is a direct style write.
+
 ## Environments
 
 `src/environments/environment.ts` is the **development** environment and has no

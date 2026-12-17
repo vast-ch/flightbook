@@ -169,6 +169,38 @@
             "scrubLabel": "Flight position",
             "sink": "Sink",
             "climb": "Climb"
+        },
+        "viewer3d": {
+            "open": "3D viewer",
+            "close": "Close",
+            "loading": "Loading 3D map…",
+            "speed": "Playback speed",
+            "viewGlider": "Glider",
+            "viewPilot": "Pilot",
+            "buildings": "3D buildings",
+            "errorFile": "This IGC file could not be read.",
+            "errorDownload": "The 3D viewer could not be downloaded. Check your connection and try again.",
+            "errorWebgl": "The 3D map cannot start on this device (WebGL is not available).",
+            "errorLoad": "The flight could not be shown in 3D.",
+            "terrainFailed": "The swisstopo terrain could not be loaded, so the heights may be inaccurate.",
+            "readout": {
+                "time": "Time",
+                "agl": "AGL",
+                "vario": "Vario",
+                "speed": "Speed",
+                "gps": "GPS",
+                "baro": "Baro",
+                "ground": "Ground"
+            },
+            "notice": {
+                "airStart": "The recording starts in the air, so its first fix was placed on the terrain (altitude corrected by {{offset}} m).",
+                "raised": "The altitude put the takeoff below the terrain, so the whole track was raised by {{lift}} m.",
+                "clamped": "The altitude differs unusually from the terrain at takeoff. The correction was limited to {{offset}} m, so the track may float.",
+                "driftScale": "The altitude error changes by {{delta}} m between takeoff and landing. It is corrected in proportion to height (×{{scale}}).",
+                "driftTime": "The altitude error drifts by {{delta}} m until the landing, so the correction is blended from takeoff to landing.",
+                "clearance": "In places the track was raised by up to {{lift}} m to clear the terrain.",
+                "baro": "The pressure altitude follows the terrain better than GPS and is drawn instead."
+            }
         }
     },
     "statistics": {

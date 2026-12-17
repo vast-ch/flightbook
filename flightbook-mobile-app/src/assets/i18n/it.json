@@ -169,6 +169,38 @@
             "scrubLabel": "Posizione nel volo",
             "sink": "Discesa",
             "climb": "Salita"
+        },
+        "viewer3d": {
+            "open": "Vista 3D",
+            "close": "Chiudi",
+            "loading": "Caricamento mappa 3D…",
+            "speed": "Velocità di riproduzione",
+            "viewGlider": "Vela",
+            "viewPilot": "Pilota",
+            "buildings": "Edifici 3D",
+            "errorFile": "Impossibile leggere questo file IGC.",
+            "errorDownload": "Impossibile scaricare la vista 3D. Controlla la connessione e riprova.",
+            "errorWebgl": "La mappa 3D non può avviarsi su questo dispositivo (WebGL non è disponibile).",
+            "errorLoad": "Impossibile mostrare il volo in 3D.",
+            "terrainFailed": "Impossibile caricare il terreno swisstopo, le quote potrebbero quindi essere imprecise.",
+            "readout": {
+                "time": "Ora",
+                "agl": "Dal suolo",
+                "vario": "Vario",
+                "speed": "Velocità",
+                "gps": "GPS",
+                "baro": "Baro",
+                "ground": "Terreno"
+            },
+            "notice": {
+                "airStart": "La registrazione inizia in volo, quindi il primo punto è stato posato sul terreno (quota corretta di {{offset}} m).",
+                "raised": "La quota poneva il decollo sotto il terreno, quindi l’intera traccia è stata alzata di {{lift}} m.",
+                "clamped": "Al decollo la quota differisce in modo insolito dal terreno. La correzione è stata limitata a {{offset}} m, quindi la traccia potrebbe fluttuare.",
+                "driftScale": "L’errore di quota cambia di {{delta}} m tra decollo e atterraggio. Viene corretto in proporzione all’altezza (×{{scale}}).",
+                "driftTime": "L’errore di quota deriva di {{delta}} m fino all’atterraggio, quindi la correzione viene distribuita dal decollo all’atterraggio.",
+                "clearance": "In alcuni punti la traccia è stata alzata fino a {{lift}} m per passare sopra il terreno.",
+                "baro": "La quota barometrica segue il terreno meglio del GPS e viene disegnata al suo posto."
+            }
         }
     },
     "statistics": {

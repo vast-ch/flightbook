@@ -156,6 +156,20 @@ test.describe('IGC prefill', () => {
     await expect(page.locator('#flightDateInput .fb-row__value')).toHaveText('15.08.2026');
     expect(consoleErrors).toEqual([]);
   });
+
+  // The fixture flies near Lucerne, inside the swisstopo coverage. Opening the
+  // viewer needs geo.admin.ch (blocked here), so this stops at the button - and
+  // checks that nothing of Cesium was fetched just because a track is shown.
+  test('offers the 3D viewer without loading Cesium', async ({ page, consoleErrors }) => {
+    const cesium: string[] = [];
+    page.on('request', (r) => /\/cesium\/|igc-engine/.test(r.url()) && cesium.push(r.url()));
+    await open(page, '/flights/add');
+    await page.locator('fb-file-input input[type="file"]').setInputFiles(IGC_FILE);
+
+    await expect(page.getByRole('button', { name: '3D viewer' })).toBeVisible();
+    expect(cesium).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
 });
 
 test.describe('place autocomplete', () => {

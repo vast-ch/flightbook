@@ -17,6 +17,14 @@ ion-modal.timeModal {
     --fb-igc-map-height: 280px;
 }
 
+.form-card__action {
+    padding: 0 12px 12px;
+
+    ion-button {
+        margin: 0;
+    }
+}
+
 .form-section-label {
     margin: 22px 0 9px;
 }

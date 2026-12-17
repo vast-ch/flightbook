@@ -169,6 +169,38 @@
             "scrubLabel": "Position im Flug",
             "sink": "Sinken",
             "climb": "Steigen"
+        },
+        "viewer3d": {
+            "open": "3D-Ansicht",
+            "close": "Schliessen",
+            "loading": "3D-Karte wird geladen…",
+            "speed": "Wiedergabegeschwindigkeit",
+            "viewGlider": "Gleitschirm",
+            "viewPilot": "Pilot",
+            "buildings": "3D-Gebäude",
+            "errorFile": "Diese IGC-Datei konnte nicht gelesen werden.",
+            "errorDownload": "Die 3D-Ansicht konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+            "errorWebgl": "Die 3D-Karte kann auf diesem Gerät nicht starten (WebGL ist nicht verfügbar).",
+            "errorLoad": "Der Flug konnte nicht in 3D angezeigt werden.",
+            "terrainFailed": "Das swisstopo-Gelände konnte nicht geladen werden, die Höhen sind deshalb eventuell ungenau.",
+            "readout": {
+                "time": "Zeit",
+                "agl": "Über Grund",
+                "vario": "Vario",
+                "speed": "Tempo",
+                "gps": "GPS",
+                "baro": "Baro",
+                "ground": "Boden"
+            },
+            "notice": {
+                "airStart": "Die Aufzeichnung beginnt in der Luft, deshalb wurde der erste Punkt auf das Gelände gesetzt (Höhe um {{offset}} m korrigiert).",
+                "raised": "Laut Höhenangabe lag der Startplatz unter dem Gelände, deshalb wurde die ganze Spur um {{lift}} m angehoben.",
+                "clamped": "Die Höhe weicht beim Start ungewöhnlich stark vom Gelände ab. Die Korrektur wurde auf {{offset}} m begrenzt, die Spur kann deshalb schweben.",
+                "driftScale": "Der Höhenfehler ändert sich zwischen Start und Landung um {{delta}} m. Er wird proportional zur Höhe korrigiert (×{{scale}}).",
+                "driftTime": "Der Höhenfehler driftet bis zur Landung um {{delta}} m, deshalb wird die Korrektur von Start bis Landung angeglichen.",
+                "clearance": "Stellenweise wurde die Spur um bis zu {{lift}} m angehoben, damit sie über dem Gelände liegt.",
+                "baro": "Die Druckhöhe passt besser zum Gelände als die GPS-Höhe und wird stattdessen gezeichnet."
+            }
         }
     },
     "statistics": {

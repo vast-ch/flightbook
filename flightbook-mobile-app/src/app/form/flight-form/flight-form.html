@@ -240,6 +240,14 @@
     @if (igcFile) {
       <div class="fb-card--flush form-card form-card--map">
         <fb-igc-map [igcFile]="igcFile"></fb-igc-map>
+        @if (viewer3dAvailable()) {
+          <div class="form-card__action">
+            <ion-button expand="block" fill="outline" (click)="openViewer3d()">
+              <ion-icon slot="start" name="cube-outline" aria-hidden="true"></ion-icon>
+              {{ 'flight.viewer3d.open' | translate }}
+            </ion-button>
+          </div>
+        }
       </div>
     }
 

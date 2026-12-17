@@ -1,0 +1,13 @@
+<div class="barogram"
+     (pointerdown)="onPointerDown($event)"
+     (pointermove)="onPointerMove($event)"
+     (pointerup)="onPointerUp()"
+     (pointercancel)="onPointerUp()">
+  <canvas baseChart
+          type="line"
+          [data]="chartData()"
+          [options]="chartOptions"
+          [plugins]="chartPlugins">
+  </canvas>
+  <div #playhead class="barogram__playhead" aria-hidden="true"></div>
+</div>

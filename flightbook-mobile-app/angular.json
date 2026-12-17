@@ -34,6 +34,12 @@
                                 "input": "./node_modules/nxt-flags/assets/flags",
                                 "output": "./assets/flags"
                             },
+                            {
+                                "glob": "{Workers,ThirdParty,Assets,Widgets}/**/*",
+                                "input": "./node_modules/cesium/Build/Cesium",
+                                "output": "./cesium",
+                                "ignore": ["Assets/Textures/**"]
+                            },
                             "src/manifest.webmanifest"
                         ],
                         "styles": [

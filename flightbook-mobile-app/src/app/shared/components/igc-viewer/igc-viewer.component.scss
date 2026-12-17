@@ -1,0 +1,259 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--fb-inverse-surface);
+}
+
+.viewer__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.viewer__map {
+  position: absolute;
+  inset: 0;
+  // Every drag on the globe is a camera gesture, never a page scroll or swipe.
+  touch-action: none;
+}
+
+/* ---- Floating buttons over the map ---- */
+
+.viewer__top {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.viewer__top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.viewer__round,
+.viewer__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(16, 41, 60, 0.72);
+  color: var(--fb-inverse-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+
+  ion-icon {
+    font-size: 20px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.viewer__round {
+  width: 40px;
+
+  &.is-on {
+    background: var(--fb-accent);
+  }
+}
+
+.viewer__pill {
+  gap: 6px;
+  padding: 0 14px;
+}
+
+.viewer__notice {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 60px);
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--fb-radius-sm);
+  background: var(--fb-surface);
+  color: var(--fb-text-body);
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 4px 16px rgba(16, 41, 60, 0.25);
+
+  span {
+    flex: 1;
+  }
+}
+
+.viewer__notice-close {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fb-text-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.viewer__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 32px;
+  background: var(--fb-inverse-surface);
+  color: var(--fb-inverse-text);
+  text-align: center;
+  font-size: 15px;
+
+  ion-spinner {
+    color: var(--fb-accent);
+  }
+}
+
+.viewer__overlay--error ion-button {
+  --color: var(--fb-inverse-text);
+  --border-color: var(--fb-inverse-hairline);
+}
+
+/* ---- Bottom panel: controls, readout, barogram ---- */
+
+.viewer__panel {
+  flex: none;
+  padding: 10px 14px calc(10px + var(--ion-safe-area-bottom, 0px));
+  background: var(--fb-surface);
+  // No overlap with the map: Cesium's credit line ("© swisstopo", which the
+  // data licence requires to stay visible) sits at the stage's bottom edge.
+  border-top-left-radius: var(--fb-radius);
+  border-top-right-radius: var(--fb-radius);
+}
+
+.viewer__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewer__play {
+  flex: none;
+  margin: 0;
+  --padding-start: 10px;
+  --padding-end: 10px;
+}
+
+.viewer__speed {
+  // ion-select's host is width: 100% - it would push the readout off the row.
+  flex: none;
+  width: auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--fb-border);
+  border-radius: 18px;
+  color: var(--fb-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer__readout {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.viewer__stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.viewer__stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fb-text-muted);
+}
+
+.viewer__stat-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fb-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &.is-below {
+    color: var(--fb-danger-text);
+  }
+}
+
+.viewer__vario-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(16, 41, 60, 0.18);
+  vertical-align: 1px;
+}
+
+.viewer__altitudes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--fb-text-secondary);
+  font-variant-numeric: tabular-nums;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+.viewer__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.viewer__swatch--dashed {
+  height: 0;
+  border-top: 2px dashed;
+}
+
+.viewer__swatch--ground {
+  height: 8px;
+  background: rgba(139, 94, 60, 0.55);
+}
+
+.viewer__barogram {
+  height: 110px;
+  margin-top: 4px;
+}

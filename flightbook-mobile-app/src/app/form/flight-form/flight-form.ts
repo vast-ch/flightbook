@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, OnChanges, SimpleChanges } from '@angular/core';
-import { AlertController, IonInput, IonTextarea, IonModal, IonContent, IonDatetime, IonToggle, IonIcon, IonSelectOption, IonSelect } from '@ionic/angular';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
+import { AlertController, ModalController, IonButton, IonInput, IonTextarea, IonModal, IonContent, IonDatetime, IonToggle, IonIcon, IonSelectOption, IonSelect } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronForward } from 'ionicons/icons';
+import { chevronForward, cubeOutline } from 'ionicons/icons';
+import IGCParser from 'igc-parser';
 import { FlightValidationState } from 'src/app/flight/shared/flight-validation-state';
 import { TandemSchoolPaymentState } from 'src/app/flight/shared/tandem-school-payment-state';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -16,6 +17,8 @@ import { GliderSelectComponent } from '../../shared/components/glider-select/gli
 import { AutocompleteComponent } from '../autocomplete/autocomplete.component';
 import { IgcMapComponent } from '../../shared/components/igc-map/igc-map.component';
 import { School, CustomFieldDefinition } from 'src/app/school/shared/school.model';
+// Pure and Cesium-free - the viewer itself is imported dynamically in openViewer3d().
+import { trackIntersectsSwitzerland } from '../../shared/components/igc-viewer/core/swiss-bounds';
 
 @Component({
     selector: 'flight-form',
@@ -28,6 +31,7 @@ import { School, CustomFieldDefinition } from 'src/app/school/shared/school.mode
         IgcMapComponent,
         DatePipe,
         TranslatePipe,
+        IonButton,
         IonInput,
         IonTextarea,
         IonModal,
@@ -53,7 +57,18 @@ export class FlightFormComponent implements OnInit, OnChanges {
     @Input()
     igcFileEdit: any;
     @Input()
-    igcFile: string
+    set igcFile(value: string) {
+        this.igcFileValue = value;
+        this.viewer3dAvailable.set(FlightFormComponent.coveredBy3dViewer(value));
+    }
+    get igcFile(): string {
+        return this.igcFileValue;
+    }
+    private igcFileValue: string;
+
+    /** The 3D viewer only has swisstopo data: offered for tracks touching Switzerland. */
+    readonly viewer3dAvailable = signal(false);
+    private modalCtrl = inject(ModalController);
 
     @Output()
     saveFlight = new EventEmitter<Flight>();
@@ -81,7 +96,7 @@ export class FlightFormComponent implements OnInit, OnChanges {
         private translate: TranslateService
     ) {
         this.language = this.translate.getCurrentLang();
-        addIcons({ chevronForward });
+        addIcons({ chevronForward, cubeOutline });
     }
 
     async ngOnInit() {
@@ -105,6 +120,35 @@ export class FlightFormComponent implements OnInit, OnChanges {
         if (changes['flight'] && this.flight) {
             this.initializeCustomValues();
             this.getActiveCustomFields();
+        }
+    }
+
+    /**
+     * The component class is imported here, on demand, so neither this form's
+     * chunk nor anything before it pulls in the viewer - and the viewer in turn
+     * only loads Cesium once it opens.
+     */
+    async openViewer3d() {
+        const { IgcViewerComponent } = await import('../../shared/components/igc-viewer/igc-viewer.component');
+        const modal = await this.modalCtrl.create({
+            component: IgcViewerComponent,
+            componentProps: { igcFile: this.igcFile },
+            // Fullscreen, and deliberately not a card/sheet modal (no
+            // presentingElement, no breakpoints): those dismiss on a downward
+            // swipe, and here every drag belongs to the camera.
+            cssClass: 'fb-viewer3d-modal',
+        });
+        await modal.present();
+    }
+
+    private static coveredBy3dViewer(igc: string): boolean {
+        if (typeof igc !== 'string' || !igc) {
+            return false;
+        }
+        try {
+            return trackIntersectsSwitzerland(IGCParser.parse(igc, { lenient: true }).fixes);
+        } catch {
+            return false;
         }
     }
 

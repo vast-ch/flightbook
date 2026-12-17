@@ -66,6 +66,12 @@ const JS_RULES = [
             // Z.prototype.symmetricDifference=function(){this.union(...)...}),
             // or a polyfill assigning one. Not the native Set method.
             /\.prototype\.(?:union|intersection|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\s*=\s*function/,
+            // A call with two or more arguments: the native Set methods take
+            // exactly one. These are Cesium's static geometry helpers in the
+            // lazy 3D-viewer chunk - Rectangle.intersection(a, b, result),
+            // BoundingSphere.union(a, b, result), AxisAlignedBoundingBox.union,
+            // ShaderDestination.union(a, b) - not Set.prototype methods.
+            /\.(?:union|intersection)\((?:[^(),]|\([^()]*\))+,/,
         ],
     },
     { name: 'Array.fromAsync', safari: '16.4', chrome: '121', re: /\bArray\.fromAsync\b/g },

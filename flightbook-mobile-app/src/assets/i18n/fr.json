@@ -144,6 +144,38 @@
             "sink": "Descente",
             "climb": "Montée"
         },
+        "viewer3d": {
+            "open": "Vue 3D",
+            "close": "Fermer",
+            "loading": "Chargement de la carte 3D…",
+            "speed": "Vitesse de lecture",
+            "viewGlider": "Aile",
+            "viewPilot": "Pilote",
+            "buildings": "Bâtiments 3D",
+            "errorFile": "Ce fichier IGC n’a pas pu être lu.",
+            "errorDownload": "La vue 3D n’a pas pu être téléchargée. Vérifie ta connexion et réessaie.",
+            "errorWebgl": "La carte 3D ne peut pas démarrer sur cet appareil (WebGL n’est pas disponible).",
+            "errorLoad": "Le vol n’a pas pu être affiché en 3D.",
+            "terrainFailed": "Le terrain swisstopo n’a pas pu être chargé, les altitudes peuvent donc être imprécises.",
+            "readout": {
+                "time": "Heure",
+                "agl": "Sol",
+                "vario": "Vario",
+                "speed": "Vitesse",
+                "gps": "GPS",
+                "baro": "Baro",
+                "ground": "Terrain"
+            },
+            "notice": {
+                "airStart": "L’enregistrement commence en vol, le premier point a donc été placé sur le terrain (altitude corrigée de {{offset}} m).",
+                "raised": "L’altitude plaçait le décollage sous le terrain, toute la trace a donc été relevée de {{lift}} m.",
+                "clamped": "L’altitude diffère inhabituellement du terrain au décollage. La correction a été limitée à {{offset}} m, la trace peut donc flotter.",
+                "driftScale": "L’erreur d’altitude varie de {{delta}} m entre le décollage et l’atterrissage. Elle est corrigée proportionnellement à la hauteur (×{{scale}}).",
+                "driftTime": "L’erreur d’altitude dérive de {{delta}} m jusqu’à l’atterrissage, la correction est donc répartie du décollage à l’atterrissage.",
+                "clearance": "Par endroits, la trace a été relevée jusqu’à {{lift}} m pour passer au-dessus du terrain.",
+                "baro": "L’altitude barométrique suit mieux le terrain que le GPS et est affichée à la place."
+            }
+        },
         "importIgc": "Importer un fichier IGC",
         "importIgcHint": "Remplit la date, le trajet, le temps et la distance",
         "shvAlone": "FSVL vol autonome",

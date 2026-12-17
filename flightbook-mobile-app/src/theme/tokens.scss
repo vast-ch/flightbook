@@ -823,6 +823,19 @@ button.fb-row {
 }
 
 /*
+ * 3D IGC viewer (fb-igc-viewer): fullscreen on phones and tablets alike - the
+ * globe wants every pixel, and Ionic's default tablet modal (a centred 600x500
+ * box) would leave the barogram unreadable. Global, like .fb-filter-sheet:
+ * Ionic renders modals at the app root, outside component style scope.
+ */
+.fb-viewer3d-modal {
+  --width: 100%;
+  --height: 100%;
+  --border-radius: 0;
+  --background: var(--fb-inverse-surface);
+}
+
+/*
  * ---- Active filter summary ----------------------------------------------
  * The removable chip row a list shows above its rows while a filter is on.
  * Drawn by fb-filter-chips (Flights, Statistics) and fb-glider-filter-chips,

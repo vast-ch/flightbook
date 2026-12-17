@@ -44,6 +44,7 @@
     "@ngx-translate/http-loader": "^18.1.0",
     "@types/geojson": "^7946.0.15",
     "b64-to-blob": "^1.2.19",
+    "cesium": "^1.148.1",
     "chart.js": "^4.6.2",
     "file-saver": "^2.0.5",
     "igc-parser": "^1.1.0",

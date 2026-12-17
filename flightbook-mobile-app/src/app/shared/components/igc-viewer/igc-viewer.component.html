@@ -1,0 +1,112 @@
+<div class="viewer">
+  <div class="viewer__stage">
+    <!-- Cesium mounts its canvas here; the element must exist before the engine starts. -->
+    <div #map class="viewer__map"></div>
+
+    <div class="viewer__top">
+      <button type="button" class="viewer__round" (click)="close()"
+              [attr.aria-label]="'flight.viewer3d.close' | translate">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+
+      @if (state() === 'ready') {
+        <div class="viewer__top-actions">
+          <button type="button" class="viewer__round"
+                  [class.is-on]="buildings()"
+                  [attr.aria-pressed]="buildings()"
+                  [attr.aria-label]="'flight.viewer3d.buildings' | translate"
+                  (click)="toggleBuildings()">
+            <ion-icon [name]="buildings() ? 'business' : 'business-outline'" aria-hidden="true"></ion-icon>
+          </button>
+          <button type="button" class="viewer__pill"
+                  [disabled]="!controlsEnabled()"
+                  (click)="toggleMode()">
+            <ion-icon [name]="mode() === 'glider' ? 'paper-plane' : 'eye'" aria-hidden="true"></ion-icon>
+            {{ (mode() === 'glider' ? 'flight.viewer3d.viewGlider' : 'flight.viewer3d.viewPilot') | translate }}
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (notice(); as text) {
+      <div class="viewer__notice" role="status">
+        <span>{{ text }}</span>
+        <button type="button" class="viewer__notice-close" (click)="dismissNotice()"
+                [attr.aria-label]="'flight.viewer3d.close' | translate">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    }
+
+    @if (state() === 'loading') {
+      <div class="viewer__overlay" role="status" aria-live="polite">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span>{{ 'flight.viewer3d.loading' | translate }}</span>
+      </div>
+    }
+
+    @if (state() === 'error') {
+      <div class="viewer__overlay viewer__overlay--error" role="alert">
+        <span>{{ errorKey() | translate }}</span>
+        <ion-button fill="outline" (click)="close()">{{ 'flight.viewer3d.close' | translate }}</ion-button>
+      </div>
+    }
+  </div>
+
+  @if (state() === 'ready') {
+    <div class="viewer__panel">
+      <div class="viewer__controls">
+        <ion-button class="viewer__play" shape="round"
+                    [disabled]="!controlsEnabled()"
+                    (click)="togglePlay()"
+                    [attr.aria-label]="(playing() ? 'buttons.pause' : 'buttons.play') | translate">
+          <ion-icon slot="icon-only" [name]="playing() ? 'pause' : 'play'"></ion-icon>
+        </ion-button>
+
+        <ion-select class="viewer__speed" interface="popover"
+                    [value]="speed()"
+                    [disabled]="!controlsEnabled()"
+                    [attr.aria-label]="'flight.viewer3d.speed' | translate"
+                    (ionChange)="setSpeed($event.detail.value)">
+          @for (s of speeds; track s) {
+            <ion-select-option [value]="s">{{ s }}×</ion-select-option>
+          }
+        </ion-select>
+      </div>
+
+      @if (readout(); as r) {
+        <div class="viewer__readout">
+          <div class="viewer__stat">
+            <span class="viewer__stat-label">{{ 'flight.viewer3d.readout.time' | translate }}</span>
+            <span class="viewer__stat-value">{{ r.time }}</span>
+          </div>
+          <div class="viewer__stat">
+            <span class="viewer__stat-label">{{ 'flight.viewer3d.readout.agl' | translate }}</span>
+            <span class="viewer__stat-value" [class.is-below]="r.aglBelow">{{ r.agl }}</span>
+          </div>
+          <div class="viewer__stat">
+            <span class="viewer__stat-label">{{ 'flight.viewer3d.readout.vario' | translate }}</span>
+            <!-- The dot carries the track colour: the ramp is made for the
+                 dark map and its pale middle would vanish as text on white. -->
+            <span class="viewer__stat-value">
+              <i class="viewer__vario-dot" [style.background]="r.varioColor" aria-hidden="true"></i>{{ r.vario }}
+            </span>
+          </div>
+          <div class="viewer__stat">
+            <span class="viewer__stat-label">{{ 'flight.viewer3d.readout.speed' | translate }}</span>
+            <span class="viewer__stat-value">{{ r.speed }}</span>
+          </div>
+        </div>
+        <div class="viewer__altitudes">
+          <span><i class="viewer__swatch" [style.background]="gpsColor"></i>{{ 'flight.viewer3d.readout.gps' | translate }} {{ r.gps }}</span>
+          <span><i class="viewer__swatch viewer__swatch--dashed" [style.border-color]="baroColor"></i>{{ 'flight.viewer3d.readout.baro' | translate }} {{ r.baro }}</span>
+          <span><i class="viewer__swatch viewer__swatch--ground"></i>{{ 'flight.viewer3d.readout.ground' | translate }} {{ r.ground }}</span>
+        </div>
+      }
+
+      @if (barogram(); as data) {
+        <fb-igc-barogram class="viewer__barogram" [data]="data" (scrub)="seek($event)"></fb-igc-barogram>
+      }
+    </div>
+  }
+</div>

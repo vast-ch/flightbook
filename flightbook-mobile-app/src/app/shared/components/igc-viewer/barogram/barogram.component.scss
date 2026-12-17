@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.barogram {
+  position: relative;
+  height: 100%;
+  min-height: 90px;
+  // Horizontal drags scrub; vertical ones stay free for the sheet around it.
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+
+.barogram__playhead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fb-text);
+  pointer-events: none;
+  will-change: transform;
+}
